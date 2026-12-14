@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 import csv
 import io
-import os
 from pathlib import Path
 import re
 import tempfile
@@ -66,7 +65,7 @@ def scan(root):
         kept = []
         for line_no, line in enumerate(text.splitlines(), 1):
             token = line.strip()
-            if not token or token.startswith(("#", "--")) or token == "Tornados":
+            if not token or token.startswith(("#", "--")):
                 kept.append(line)
                 continue
             try:

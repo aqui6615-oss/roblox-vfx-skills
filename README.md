@@ -9,6 +9,16 @@ Four English skills for **Codex** and **Claude Code**. Each presents a design, a
 | [roblox-vfx-cutscenes](skills/roblox-vfx-cutscenes/SKILL.md) | Stage a low-angle reveal and return camera control on skip. |
 | [roblox-vfx-animations](skills/roblox-vfx-animations/SKILL.md) | Animate a shoulder-led R6 gesture with a clear hold and contact marker. Give me an editable project folder. |
 
+## Requirements
+
+| Need | Required for |
+| --- | --- |
+| Python 3.10+ | Installer, catalog tools and tests (standard library only) |
+| Codex or Claude Code | Using the skills |
+| Roblox Studio with an MCP connection | Optional: building and checking effects in a live place |
+| Pillow 9.1+ and FFmpeg | Optional: the clip comparison tool and media tests |
+| Blender or image tools | Optional: creating missing art, with the user's permission |
+
 ## Install or share
 
 Share this repository including `skills/_shared`, `skills/_vfx` and `install.py`. From the unpacked folder, run one command with Python 3.10 or newer. Replace the project path with the root of an existing project. Append `--dry-run` to preview destinations. On Windows `py -3` can replace `python` when configured.
@@ -25,17 +35,27 @@ Open the target project in a new session. Try `$roblox-vfx-auras` in Codex or `/
 
 **Auras and abilities** receive the [ID catalog](skills/_vfx/catalog.csv) and [selection workflow](skills/_vfx/selection.md). Cutscenes and animations handle camera work, poses and cue timing without this catalog. For a mixed request one of the two VFX skills owns all asset choices. Keep each layer only when removing it loses a visible part of the intended motion or story.
 
-The initial snapshot contains 646 textures, 315 flipbooks and 56 meshes. A single row can retain more than one category. The owner's optional local `VFX-Library/Previews/index.html` gallery is a separate snapshot. It can be searched offline. No preview images are included in the installer. Reference IDs and thumbnails do not grant permission to use an asset in a particular experience.
+The initial snapshot contains 646 textures, 315 flipbooks and 56 meshes. A single row can retain more than one category. The library itself (the `VFX-Library/` folder with its `IDs.txt` lists and preview images) is **local and is not distributed with this repository**, because the assets are not owned by this project. The folder is git-ignored so it cannot be committed by accident, and the installer copies only the skills and the ID catalog. See [Set up the local library](#set-up-the-local-library) to recreate the base library. Reference IDs and thumbnails do not grant permission to use an asset in a particular experience.
 
 Run these commands from the repository root to list categories, inspect candidates or refresh the CSV from the current `Kind/Category/IDs.txt` files.
 
 ```sh
 python skills/_vfx/scripts/library.py list
-python skills/_vfx/scripts/library.py --previews "../VFX-Library/Previews" find Textures/Impact --limit 3
-python skills/_vfx/scripts/library.py build "../VFX-Library"
+python skills/_vfx/scripts/library.py --previews "VFX-Library/Previews" find Textures/Impact --limit 3
+python skills/_vfx/scripts/library.py build VFX-Library
 ```
 
 The build updates the CSV only. Add `--clean` to remove repeated ID lines in the source files too. It compares numeric IDs globally, keeps the first occurrence by sorted path and line, and preserves secondary category names as searchable aliases. Rebuild against the existing CSV to retain those aliases. A catalog refresh does not regenerate previews or change installed copies.
+
+### Set up the local library
+
+Follow these steps to get the same base library on a new machine. If you still have `VFX-LibraryV1.zip`, extract it into the repository root so that `VFX-Library/` sits next to `install.py`, then continue at step 5.
+
+1. Create an empty `VFX-Library/` folder in the repository root. It is listed in `.gitignore`.
+2. Run `python tools/restore_library_ids.py`. It reads `skills/_vfx/catalog.csv` and writes one `IDs.txt` per category under `Textures/`, `Flipbooks/` and `Meshes/`. It downloads nothing and refuses to overwrite existing files.
+3. Optional: add previews. Save one thumbnail per ID as `VFX-Library/Previews/png/<id>.png`, using the numeric ID as the file name. Missing thumbnails are reported as `no preview` and the skills work without them. No script here generates a `Previews/index.html` gallery.
+4. Keep category title lines out of the lists, or start them with `#` or `--`. Any other line that is not an ID makes `build` stop with an error.
+5. Check the result with `python skills/_vfx/scripts/library.py build VFX-Library`. It should report 1017 unique IDs (the 13 reported duplicates are IDs listed in a second category) and leave `catalog.csv` unchanged.
 
 Use existing third-party IDs directly. Follow [the ownership and receipt procedure](skills/_vfx/ownership.md) for authorized new original or AI-generated images. No local helper uploads files or stores credentials.
 
@@ -47,3 +67,7 @@ Use existing third-party IDs directly. Follow [the ownership and receipt procedu
 - [Editable projects](skills/_shared/project.md) include an Eclipse Animator inspection guide and a portable folder builder. Native compatibility requires reopening the saved project in the target plugin. Gameplay, damage and ability networking are outside this pack.
 
 Run `python -B -m unittest discover -s tests` to test installation, catalog coverage, duplicate handling, upload receipts, local links and comparison behavior. The media tests use Pillow and FFmpeg when available.
+
+## License
+
+The code and documentation in this repository are released under the [MIT License](LICENSE). The licence does not cover Roblox assets. Asset IDs, preview images and any third-party media remain the property of their owners, and listing an ID here grants no permission to use it in a particular experience.

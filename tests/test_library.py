@@ -28,7 +28,7 @@ class Library(unittest.TestCase):
     def test_global_dedup_aliases_and_refresh(self):
         a = self.write("Meshes/Shock", b"rbxassetid://101\r\n202\r\n101")
         b = self.write("Meshes/Whirl", b"101\r\n303")
-        c = self.write("Meshes/Tornadoes", b"Tornados\r\n404")
+        c = self.write("Meshes/Tornadoes", b"# Tornados\r\n404")
         d = self.write("Textures/Ground", b"\xef\xbb\xbf505\n505\n")
         self.assertEqual(library.build(self.root, self.catalog), (8, 5, 3))
         self.assertEqual(b.read_bytes(), b"101\r\n303")
@@ -36,7 +36,7 @@ class Library(unittest.TestCase):
         library.build(self.root, self.catalog, clean=True)
         self.assertEqual(a.read_bytes(), b"rbxassetid://101\r\n202")
         self.assertEqual(b.read_bytes(), b"303")
-        self.assertEqual(c.read_bytes(), b"Tornados\r\n404")
+        self.assertEqual(c.read_bytes(), b"# Tornados\r\n404")
         self.assertEqual(d.read_bytes(), b"\xef\xbb\xbf505\n")
         self.assertEqual(library.build(self.root, self.catalog, clean=True), (5, 5, 0))
         self.assertEqual(self.catalog.read_bytes(), before)
