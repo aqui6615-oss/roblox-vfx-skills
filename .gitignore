@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+/.agents/skills/roblox-vfx-*/
+/.claude/skills/roblox-vfx-*/
+/takes/

@@ -1,0 +1,27 @@
+---
+name: roblox-vfx-auras
+description: "Design, build and review persistent, looping Roblox R6 auras, transformation idles, halos, orbital ribbons and floor seals. Use when the effect follows a character or cycles continuously, including aura recolors and mobile optimization."
+---
+
+# R6 aura direction
+
+Read [the production workflow](../_shared/workflow.md) first. Present the design in the user's language, then interview only for missing decisions. Build, capture, compare, correct and retest before presenting the result. Stay with R6, PC and mobile, and visual work only. For a combined request, coordinate the other tracks on the same timeline without repeating the interview.
+
+Read [asset selection and ownership](../_vfx/selection.md) before choosing a silhouette. Use [the ID catalog](../_vfx/catalog.csv) only for a defined purpose. Reuse existing IDs directly and follow [the upload rules](../_vfx/ownership.md) for a new original image.
+
+## Design first
+
+Show the persistent silhouette and the activation separately. Explain which layer defines identity, which cue shows motion and what remains visible when each secondary is muted. A single contour can cover both jobs. Name the emblem, position relative to the head, depth order, negative space around the face, loop length, palette and Low-tier read. For a new concept, study [02 and 07](../_shared/references.md). The contrasting structures are a floor seal with a backplate and an orbit with one elevated focal point.
+
+Then resolve only consequential gaps. Does the aura follow facing, velocity or world up? Is activation tied to spawn, a transformation marker or a preview call? Which existing assets and idle must stay visible? Decide whether the ground layer fades in air. Do not turn an idle into repeating impact frames.
+
+## Build the loop
+
+- **Meridian Bloom** is an original starting design. Over 0.24 s reveal an ink-blue ellipse underfoot. Lift three mint petal pairs in alternating waves at 0.08, 0.17 and 0.31 s. Leave the front sector open. Use a single pale edge on activation. At 0.48 s settle into a four-second loop with one slow backplate turn and two glint passes. On exit, extinguish the center first and let fine edges decay for 0.3 s.
+- **Binary Tide** uses the [Orbit module](assets/Orbit.luau) as an untextured moving stroke. From a LocalScript call `local stop = Orbit(character, "Medium", Color3.fromRGB(91, 193, 255))`. Call `stop()` on unequip or before replacement. Its leading tip follows a depth-offset figure eight. If the crossing loses its focal point, try a shaded upper orb. Keep the closest silhouette clear. Keep the path behind the head near center crossings. Tune for the actual rig.
+- Mount body motion on `HumanoidRootPart`. Derive positions from absolute phase `u = ((now-start)/period) % 1`. For a seamless loop use whole turns and periodic easing. Different rates must meet at the common period. Use a downward floor query excluding the actor and effect geometry for grounded layers. Orient the seal to the surface normal with a small clearance. Fade it when unsupported.
+- Keep the identifying shape on Low. Increase contour resolution on Medium and High. Add glints only if they indicate direction that the contour cannot convey alone. On many avatars cull invisible secondary layers and update distant curves less frequently without restarting the phase. Maintain separate budgets per visible actor.
+
+## Review
+
+Compare the unadorned idle with each proposed layer. Remove redundant accents and repeated flashes. Inspect two full cycles, including the seam at normal speed and slowed down. Walk, jump, turn, teleport, toggle twice and respawn. Check drift, floor clipping, streaks across teleports, duplicate emitters and face occlusion from the back, side and front. Compare equivalent loop phases with identical camera framing. Use [the verification procedure](../_shared/verification.md) for evidence and [the editable folder](../_shared/project.md) only when requested.

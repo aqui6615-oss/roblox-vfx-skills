@@ -1,0 +1,4 @@
+interface:
+  display_name: "Roblox R6 Auras"
+  short_description: "Build layered, looping R6 auras for PC and mobile"
+  default_prompt: "Use $roblox-vfx-auras to design a high-contrast, looping eclipse aura for my R6 avatar."

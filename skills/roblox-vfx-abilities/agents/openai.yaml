@@ -1,0 +1,4 @@
+interface:
+  display_name: "Roblox R6 Ability VFX"
+  short_description: "Stage readable R6 casts, hits and impact frames"
+  default_prompt: "Use $roblox-vfx-abilities to design an ice burst with a held charge and a short impact frame."
