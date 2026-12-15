@@ -1,6 +1,6 @@
 ---
 name: roblox-vfx-abilities
-description: "Create Roblox R6 ability VFX for casts, ultimates, bursts, dashes, beams and elemental kits, or retime and recolor a move from video. Use for the finite visual sequence from anticipation through impact and recovery. Excludes gameplay and combat logic."
+description: "Create Roblox R6 ability VFX for casts, ultimates, tornadoes, particle bursts, dashes, beams and elemental kits, or retime and recolor a move from video. Use for the finite visual sequence from anticipation through impact and recovery. Excludes gameplay and combat logic."
 ---
 
 # R6 ability direction
@@ -15,6 +15,10 @@ Describe the starting silhouette, stored energy, travel direction, contact shape
 
 Then resolve missing origin, endpoint, charge duration, target scale, animation markers or preview hook. Ask about the actual interval when a video shows several moves. If the charge is user-held, loop only the anticipation. Release from the current intensity and cap residue. Keep a cosmetic endpoint separate from targeting logic.
 
+## Choose the medium
+
+Read [layering and transitions](../_vfx/layers.md) before building. For a volumetric cast, start with ParticleEmitters on named Attachments and visible Part or MeshPart details that establish depth. Reserve Beams for directional strokes. An invisible host alone adds no visible volume. Plan the intake, flow, color change and dissipation in the design. A precise line attack may only need a stroke and a contact cue.
+
 ## Choreograph a finite effect
 
 Build the primary motion first. If it already explains both direction and contact, skip extra impact rings. Ground dust needs ground contact. Add a secondary element only when an explicit interaction or reference beat motivates it. Use one cast token and a timeline keyed to existing markers or elapsed seconds. Avoid competing timers. Cancel pending accents if the cast ends. A low frame rate can cross multiple events in a single step. Fire a crossed essential cue once, discard stale decorative events and sample sustained effects at their current age. The following original timings are adjustable.
@@ -22,13 +26,24 @@ Build the primary motion first. If it already explains both direction and contac
 | Design | Preparation and hold | Release, impact and tail |
 | --- | --- | --- |
 | **Glacier Fan** | 0–0.32 s draw blue slivers inward from two heights. Hold their tips apart at 0.32–0.43. | At 0.43 flare three asymmetrical pale spokes. At 0.50 push a low ring past the tips. Raise solid faceted pieces in two waves at 0.56 and 0.71. Fade frozen haze by 1.30. |
-| **Cinder Column** | 0–0.36 s trace a red oval and gather sparks toward its back edge. Pause until 0.46. | Cross two widening tapered helices over 0.46–0.86. Give the nearer edge a dark red border. Drop the hot fill at 0.94, let strips unwind through 1.20 and let embers cool by 1.60. |
+| **Cinder Column** | From 0–0.21 s draw air inward around a hot foot. Lift flame bands from 0.16–0.83 s. | Smoke trails the crown from 0.52 s. Cinders climb through amber and scarlet contours. Fade from 1.55–1.87 s, then let the last smoke escape. |
 | **Ion Thread** | 0–0.23 s contract two broken rings into one bright point. Hold 0.08 s. | At 0.31 connect two verified attachments with a thin pale core and forked outer strokes. Reveal the endpoint a beat later. Break into dotted residuals by 0.65. |
 
-Use [Burst](assets/Burst.luau) as a local impact accent. Call `local cancel = Burst(contactFrame, "Medium", Color3.fromRGB(121, 213, 255))`. Its plane follows the supplied CFrame's local X and Y axes. Turn that plane toward the viewer or onto the floor as appropriate. `cancel()` ends it early. Author the lead-in and tail around the actual move. Use a registered animation marker or an authorized preview call to start the effect. Avoid binding a permanent key.
+For a rising fire tornado, adapt [FireVortex](assets/FireVortex.luau) as a local ModuleScript. Sample a grounded world frame at the cast marker. The hot foot sustains contact while moving nozzles widen with height. Wind feeds the foot, delayed smoke shows exhaust and solid wedges show depth. Mute both contours to check that fire still reads as a column.
 
-Start with one readable path. Add another only to resolve an ambiguity such as travel direction, separation from the floor or the instant of contact. Low retains the primary path and essential timing. Increase fidelity before adding layers. Keep all tracks on the same clock. For recolors keep the source ID and value order, adjusting tint in Studio.
+```luau
+-- After verifying the 4x4 image in the target place. Omit art for built-in textures.
+local art = {Flame = "rbxassetid://16504098653", Grid = Enum.ParticleFlipbookLayout.Grid4x4}
+local cancel = FireVortex(contactFrame, "Medium", art)
+-- On interruption call cancel() once. Normal completion releases itself.
+```
+
+Use the verified sheet for stylized flame breakup. For static art omit Grid. Optional Smoke and Wind accept static texture URIs. Choose the built-in fallback before casting if the sheet is unavailable or unsuitable for a device. The template runs on elapsed client seconds. For a variable-speed track, synchronize particle simulation and the layer clock together.
+
+Use [Burst](assets/Burst.luau) as a local impact accent. Call `local cancel = Burst(contactFrame, "Medium", Color3.fromRGB(121, 213, 255))`. Its plane follows the supplied CFrame's local X and Y axes. Turn that plane toward the viewer or onto the floor as appropriate. `cancel()` fades from the current sample over 0.14 s, even with a paused clock. Author the lead-in and tail around the actual move. Use a registered animation marker or an authorized preview call to start the effect. Avoid binding a permanent key.
+
+Low retains the primary path and essential timing. Increase fidelity before adding layers. Keep all tracks on the same clock. For recolors keep the source ID and value order, adjusting tint in Studio.
 
 ## Review
 
-Mute each secondary at its assigned beat. Remove any layer that contributes no distinct information. Check charge cancellation, release while moving, different camera distances, overlapping casts and replay before a prior tail expires. Observe from the player and a side view. Verify the core is legible without bloom and that the final frame returns to a clean field. Use [the verification procedure](../_shared/verification.md) for evidence and [the editable folder](../_shared/project.md) only when requested.
+Scrub the first emission, peak, stop, final live particle and empty frame. Cancel during the rise and watch for a jump to full brightness or a clipped tail. Mute each secondary at its assigned beat. Remove any layer that contributes no distinct information. Check charge cancellation, release while moving, different camera distances, overlapping casts and replay before a prior tail expires. Observe from the player and a side view. Verify the core is legible without bloom and that the final frame returns to a clean field. Use [the verification procedure](../_shared/verification.md) for evidence and [the editable folder](../_shared/project.md) only when requested.

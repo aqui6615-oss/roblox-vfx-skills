@@ -1,6 +1,6 @@
 ---
 name: roblox-vfx-auras
-description: "Design, build and review persistent, looping Roblox R6 auras, transformation idles, halos, orbital ribbons and floor seals. Use when the effect follows a character or cycles continuously, including aura recolors and mobile optimization."
+description: "Design, build and review persistent, looping Roblox R6 auras, transformation idles, halos, orbital ribbons and floor seals. Use when the effect follows a character or cycles continuously, including particle wakes, smooth activation, recolors and mobile optimization."
 ---
 
 # R6 aura direction
@@ -11,17 +11,19 @@ Read [asset selection and ownership](../_vfx/selection.md) before choosing a sil
 
 ## Design first
 
-Show the persistent silhouette and the activation separately. Explain which layer defines identity, which cue shows motion and what remains visible when each secondary is muted. A single contour can cover both jobs. Name the emblem, position relative to the head, depth order, negative space around the face, loop length, palette and Low-tier read. For a new concept, study [02 and 07](../_shared/references.md). The contrasting structures are a floor seal with a backplate and an orbit with one elevated focal point.
+Show the persistent silhouette and the activation separately. Explain which layer defines identity, which cue shows motion and what remains visible when each secondary is muted. Name the emblem, position relative to the head, depth order, negative space around the face, loop length, palette and Low-tier read. For a new concept, study [02 and 07](../_shared/references.md). The contrasting structures are a floor seal with a backplate and an orbit with one elevated focal point.
 
 Then resolve only consequential gaps. Does the aura follow facing, velocity or world up? Is activation tied to spawn, a transformation marker or a preview call? Which existing assets and idle must stay visible? Decide whether the ground layer fades in air. Do not turn an idle into repeating impact frames.
 
 ## Build the loop
 
+Read [layering and transitions](../_vfx/layers.md) first. For a dimensional aura, give the focal point a visible Part or MeshPart and use a ParticleEmitter on a named Attachment to show drift or energy leaving it. Let a narrow Beam describe a path where needed. Match the atmosphere to the element. A wind aura can shed tangential wisps, a smoldering aura can shed smoke after a heat pulse, and a clean seal can stay graphic. Keep the face and forward sector clear.
+
 - **Meridian Bloom** is an original starting design. Over 0.24 s reveal an ink-blue ellipse underfoot. Lift three mint petal pairs in alternating waves at 0.08, 0.17 and 0.31 s. Leave the front sector open. Use a single pale edge on activation. At 0.48 s settle into a four-second loop with one slow backplate turn and two glint passes. On exit, extinguish the center first and let fine edges decay for 0.3 s.
-- **Binary Tide** uses the [Orbit module](assets/Orbit.luau) as an untextured moving stroke. From a LocalScript call `local stop = Orbit(character, "Medium", Color3.fromRGB(91, 193, 255))`. Call `stop()` on unequip or before replacement. Its leading tip follows a depth-offset figure eight. If the crossing loses its focal point, try a shaded upper orb. Keep the closest silhouette clear. Keep the path behind the head near center crossings. Tune for the actual rig.
+- **Binary Tide** uses [Orbit](assets/Orbit.luau). A pale orb leads a tapered figure eight behind the head. A short, cooling wake marks the direction in world space. From a LocalScript call `local stop, resume = Orbit(character, "Medium", Color3.fromRGB(91, 193, 255))`. Supply a verified static particle URI as argument four if needed. Fade in over 0.24 s. On unequip call `stop()` to fade over 0.32 s and drain the wake. On a quick reactivation of the same aura, call `resume()` first. Create a fresh instance only if it returns false. Preserve one handle pair per actor and discard it on respawn.
 - Mount body motion on `HumanoidRootPart`. Derive positions from absolute phase `u = ((now-start)/period) % 1`. For a seamless loop use whole turns and periodic easing. Different rates must meet at the common period. Use a downward floor query excluding the actor and effect geometry for grounded layers. Orient the seal to the surface normal with a small clearance. Fade it when unsupported.
 - Keep the identifying shape on Low. Increase contour resolution on Medium and High. Add glints only if they indicate direction that the contour cannot convey alone. On many avatars cull invisible secondary layers and update distant curves less frequently without restarting the phase. Maintain separate budgets per visible actor.
 
 ## Review
 
-Compare the unadorned idle with each proposed layer. Remove redundant accents and repeated flashes. Inspect two full cycles, including the seam at normal speed and slowed down. Walk, jump, turn, teleport, toggle twice and respawn. Check drift, floor clipping, streaks across teleports, duplicate emitters and face occlusion from the back, side and front. Compare equivalent loop phases with identical camera framing. Use [the verification procedure](../_shared/verification.md) for evidence and [the editable folder](../_shared/project.md) only when requested.
+Compare the unadorned idle with each proposed layer. Remove redundant accents and repeated flashes. Inspect two full cycles, including the seam at normal speed and slowed down. Walk, jump, turn, teleport, toggle twice and respawn. Check drift, floor clipping, streaks across teleports, duplicate emitters and face occlusion from the back, side and front. Check activation, reversal halfway through a fade and the last drifting particle at slow speed. Compare equivalent loop phases with identical camera framing. Use [the verification procedure](../_shared/verification.md) for evidence and [the editable folder](../_shared/project.md) only when requested.

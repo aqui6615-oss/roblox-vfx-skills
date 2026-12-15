@@ -1,5 +1,6 @@
 """Offline tests for the library and the two asset-owning skills."""
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -55,6 +56,20 @@ class Library(unittest.TestCase):
         self.assertEqual(a.read_bytes(), b"123\n123")
         self.assertFalse(self.catalog.exists())
 
+    def test_restored_lists_rebuild_original_catalog(self):
+        target = self.root / "lists"
+        command = [sys.executable, "-B", str(ROOT / "tools/restore_library_ids.py"), "--out", str(target)]
+        subprocess.run(command, check=True, capture_output=True)
+        library.build(target, self.catalog, clean=True)
+        self.assertEqual(self.catalog.read_text(encoding="utf-8"), library.DEFAULT.read_text(encoding="utf-8"))
+        before = {p: p.read_bytes() for p in target.rglob("IDs.txt")}
+        self.assertTrue(before)
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertEqual(before, {p: p.read_bytes() for p in target.rglob("IDs.txt")})
+        total, unique, changed = library.build(target, self.catalog)
+        self.assertEqual((total, changed), (unique, 0))
+        self.assertEqual(library.read_catalog(self.catalog), library.read_catalog(library.DEFAULT))
+
     def test_catalog_routing(self):
         rows = library.read_catalog(library.DEFAULT)
         self.assertTrue(rows)
@@ -68,6 +83,9 @@ class Library(unittest.TestCase):
                 self.assertEqual(content[Path("vfx/catalog.csv")], library.DEFAULT.read_bytes())
                 self.assertIn(Path("vfx/scripts/image_receipt.py"), refs)
                 self.assertIn(Path("vfx/assets/CheckAsset.luau"), refs)
+                self.assertIn(Path("vfx/layers.md"), refs)
+                template = "FireVortex" if name.endswith("abilities") else "Orbit"
+                self.assertIn(Path(f"assets/{template}.luau"), content)
             else:
                 self.assertFalse(refs)
                 self.assertNotIn(Path("shared/catalog.csv"), content)

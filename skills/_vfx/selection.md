@@ -2,7 +2,7 @@
 
 ## Start with a job
 
-Write the intended read in one sentence. Identify **one dominant gesture per beat** and the shape or empty space that must remain legible. Show the user how the proposed layers work together in the initial design. Ask later only about unresolved art direction, ownership or integration. A pure procedural stroke, a single existing ID, or a pause with no effect can be the best choice.
+Write the intended read in one sentence. Identify **one dominant gesture per beat** and the shape or empty space that must remain legible. Show the user how the proposed layers work together in the initial design. Ask later only about unresolved art direction, ownership or integration. For depth, use [layering and transitions](layers.md) to assign volume, flow and edge separately. A pause with no effect can protect the next beat.
 
 Before committing a layer, state its cue, task, anchor, direction, end condition and observable contribution. Keep a small working table for a complex move. An entry such as “add sparks for detail” fails. “At contact, three sparks leave along the travel vector for 0.12 s so the viewer can tell which way the cast went after the beam vanishes” can be tested.
 
@@ -13,7 +13,7 @@ Before committing a layer, state its cue, task, anchor, direction, end condition
 | Contact | The ground receives the cast | One `Meshes/Shockwaves` ring aligned to the sampled ground normal, expanding after contact | Does the endpoint lose its depth cue? |
 | Recovery | The gesture is over | Negative space and the return pose | Avoid filling a useful silence. |
 
-This example only applies to a grounded energy cast. A hovering aura can use one silhouette and a moving highlight if the highlight reveals the orbit direction. Omit contact dust in midair. Mix elements only when the prompt, physical interaction or narrative links them, for example vapor where heat meets ice. Decide which element leads, what causes the transition and exactly when the second element leaves. Never combine effects because their folders are adjacent, because the assets are available, or because High quality is selected.
+This example only applies to a grounded energy cast. A hovering aura can use an orbiting solid and a drifting particle wake to show local motion against the world. Omit contact dust in midair. Mix elements only when the prompt, physical interaction or narrative links them, for example vapor where heat meets ice. Decide which element leads, what causes the transition and exactly when the second element leaves. Never combine effects because their folders are adjacent, because the assets are available, or because High quality is selected.
 
 ## Find a suitable reference
 

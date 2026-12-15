@@ -31,6 +31,10 @@ Choose `codex`, `claude` or `both`. Use `--user` instead of `--project PATH` onl
 
 Open the target project in a new session. Try `$roblox-vfx-auras` in Codex or `/roblox-vfx-auras` in Claude Code. Natural-language prompts can also activate the skills. For a mixed move start with the main deliverable and coordinate the other tracks on one timeline.
 
+## Layered effects
+
+Auras and abilities share a [guide to volume, color and smooth transitions](skills/_vfx/layers.md). The [FireVortex example](skills/roblox-vfx-abilities/assets/FireVortex.luau) uses rising flame emitters, inward wind, delayed smoke and solid embers. [Orbit](skills/roblox-vfx-auras/assets/Orbit.luau) supports reversing an aura fade in place. [Burst](skills/roblox-vfx-abilities/assets/Burst.luau) fades on interruption. These local ModuleScripts use built-in resources by default. See the skill instructions to substitute verified images.
+
 ## VFX library
 
 **Auras and abilities** receive the [ID catalog](skills/_vfx/catalog.csv) and [selection workflow](skills/_vfx/selection.md). Cutscenes and animations handle camera work, poses and cue timing without this catalog. For a mixed request one of the two VFX skills owns all asset choices. Keep each layer only when removing it loses a visible part of the intended motion or story.
@@ -49,12 +53,12 @@ The build updates the CSV only. Add `--clean` to remove repeated ID lines in the
 
 ### Set up the local library
 
-Follow these steps to get the same base library on a new machine. If you still have `VFX-LibraryV1.zip`, extract it into the repository root so that `VFX-Library/` sits next to `install.py`, then continue at step 5.
+Follow these steps to get the same base library on a new machine. If you still have `VFX-LibraryV1.zip`, extract it into the repository root so that `VFX-Library/` sits next to `install.py`, then continue at step 4.
 
 1. Create an empty `VFX-Library/` folder in the repository root. It is listed in `.gitignore`.
 2. Run `python tools/restore_library_ids.py`. It reads `skills/_vfx/catalog.csv` and writes one `IDs.txt` per category under `Textures/`, `Flipbooks/` and `Meshes/`. It downloads nothing and refuses to overwrite existing files.
 3. Optional: add previews. Save one thumbnail per ID as `VFX-Library/Previews/png/<id>.png`, using the numeric ID as the file name. Missing thumbnails are reported as `no preview` and the skills work without them. No script here generates a `Previews/index.html` gallery.
-4. Keep category title lines out of the lists, or start them with `#` or `--`. Any other line that is not an ID makes `build` stop with an error.
+4. Keep category title lines out of the lists, or start them with `#` or `--`. For example, change a legacy `Tornados` heading to `# Tornados`. Any other line that is not an ID makes `build` stop with an error.
 5. Check the result with `python skills/_vfx/scripts/library.py build VFX-Library`. It should report 1017 unique IDs (the 13 reported duplicates are IDs listed in a second category) and leave `catalog.csv` unchanged.
 
 Use existing third-party IDs directly. Follow [the ownership and receipt procedure](skills/_vfx/ownership.md) for authorized new original or AI-generated images. No local helper uploads files or stores credentials.
@@ -67,6 +71,8 @@ Use existing third-party IDs directly. Follow [the ownership and receipt procedu
 - [Editable projects](skills/_shared/project.md) include an Eclipse Animator inspection guide and a portable folder builder. Native compatibility requires reopening the saved project in the target plugin. Gameplay, damage and ability networking are outside this pack.
 
 Run `python -B -m unittest discover -s tests` to test installation, catalog coverage, duplicate handling, upload receipts, local links and comparison behavior. The media tests use Pillow and FFmpeg when available.
+
+For the Studio checks, run `python tools/studio_check.py` and execute the generated Luau in Studio's Command Bar or via Studio MCP in a test place. It uses a detached folder and a manual render signal to check all three tiers, cancellation, aura reversals and cleanup. Inspect a real client take separately for rendering, timing and device performance.
 
 ## License
 
