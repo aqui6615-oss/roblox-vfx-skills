@@ -1,48 +1,53 @@
-# Choosing Roblox VFX for an ability or aura
+# Search the library before building an aura or ability
 
-## Start with a job
+## Set a visible goal
 
-Write the intended read in one sentence. Identify **one dominant gesture per beat** and the shape or empty space that must remain legible. Show the user how the proposed layers work together in the initial design. Ask later only about unresolved art direction, ownership or integration. For depth, use [layering and transitions](layers.md) to assign volume, flow and edge separately. A pause with no effect can protect the next beat.
+Before choosing assets, reduce the brief to one sentence and define what success looks like in motion. For example, the column must rise from a narrow foot, keep an open crown and leave smoke drifting after the fire dies. Present the design first. Resolve only missing decisions. Honor user-locked IDs, explicit original-art requests and source restrictions. Search every open job before committing to a template, built-in texture, procedural substitute or new art.
 
-Before committing a layer, state its cue, task, anchor, direction, end condition and observable contribution. Keep a small working table for a complex move. An entry such as “add sparks for detail” fails. “At contact, three sparks leave along the travel vector for 0.12 s so the viewer can tell which way the cast went after the beam vanishes” can be tested.
+Map the whole move, including its transitions. For each beat record **required visual job, anchor and direction, pass condition, direct candidates, plausible alternatives**. Keep an optional idea only if it solves a specific problem. Work internally and summarize useful findings for the user. One dominant gesture can take several materials. Preserve empty space around the R6 pose.
 
-| Beat | Intended read | Candidate and placement | Test with the layer muted |
-| --- | --- | --- | --- |
-| Gather | Energy contracts toward the hand | One inward `Textures/Swirl` at the wrist until release | Is the charge direction already clear from the pose? |
-| Release | The eye travels from wrist to endpoint | A tapered `Textures/Beams` strip between two anchors | Does the path disappear midway? |
-| Contact | The ground receives the cast | One `Meshes/Shockwaves` ring aligned to the sampled ground normal, expanding after contact | Does the endpoint lose its depth cue? |
-| Recovery | The gesture is over | Negative space and the return pose | Avoid filling a useful silence. |
+| Job and pass condition | Direct searches | Other ways to get there |
+| --- | --- | --- |
+| Fire rises while the crown stays open | Fire sheets for evolving edges and Tornadoes meshes for the profile | Whirl for a thinner shell, Swirl for rotation, tinted smoke for curling breakup |
+| A quiet halo leaves a readable wake through the loop seam | Swirl and Magic-Energy for drifting marks | Whirl for oblique depth, fading Sparks for direction, a rotating static arc for Low |
+| A contact pulse travels along the floor without hiding the foot | Ground and Impact for the transient mark | Shock or Shockwaves for side visibility, Star-Flares for a brief center cue |
 
-This example only applies to a grounded energy cast. A hovering aura can use an orbiting solid and a drifting particle wake to show local motion against the world. Omit contact dust in midair. Mix elements only when the prompt, physical interaction or narrative links them, for example vapor where heat meets ice. Decide which element leads, what causes the transition and exactly when the second element leaves. Never combine effects because their folders are adjacent, because the assets are available, or because High quality is selected.
+Treat each row as a set of options. Choose roles and categories anew for each request. For example, if there is no Ice folder, look for glints in Star-Flares, fractures in Impact and cold mist in Smoke.
 
-## Find a suitable reference
+## Inspect the full inventory
 
-Honor IDs and constraints supplied for the current request first. If the user says “my library”, use this index. If they restrict the selection to a specific missing list, request it after presenting the design. If they request a new original image, create it for that purpose and follow the upload workflow. Do not substitute a library image.
-
-The [catalog](catalog.csv) stores each numeric ID once. `primary` follows deterministic file order. `aliases` retains other source categories separated by `|`. These tags describe the user's filing choices. An alias neither adds another asset nor establishes that two layers belong together.
-
-Run [library.py](scripts/library.py) relative to this document using Python 3.10+ or inspect matching CSV rows directly. Read the current categories before choosing. Use `--offset` to inspect another page. Results are in filing order, never ranked by quality.
+1. Use the most recent library supplied for this project. Check the user-provided path, a project or repository `VFX-Library`, and its sibling. On the owner's machine also check `C:/Games/RobloxStudio/VFX-Library`. If there are ID lists, pass `--library` on each read. It reads the current lists and local previews without rebuilding them. If the lists are invalid, report the problem before relying on an older snapshot. Otherwise, when only this skill is available, omit `--library` to use the [shipped catalog](catalog.csv). Use `--previews PATH` if the Previews folder lives elsewhere.
+2. Run [library.py](scripts/library.py) with Python 3.10+ from this document's directory. Run `list` first. Scan all families and categories, including new ones. For each job, search by material **and** by shape, behavior or silhouette. Use category names without a family prefix to include every matching family. Inspect **Flipbooks** alongside **Textures** for changing forms and **Meshes** for depth. Check actual presets only if available. If Python is unavailable, inspect the lists or CSV, including alias columns, and group the candidates manually.
+3. Gather distinct direct and alternative options up front. Examine more than the first matching ID. Map the strongest candidates to a primary, a different backup and any complementary layer. Keep technical and visual rejection reasons separate. A folder or successful fetch cannot establish artistic fit.
 
 ```sh
-python scripts/library.py list
-python scripts/library.py find Meshes/Shockwaves --limit 4
-python scripts/library.py --previews "C:/Games/RobloxStudio/VFX-Library/Previews" find Flipbooks/Fire --limit 4
-python scripts/library.py lookup rbxassetid://3454554153
+python scripts/library.py --library "C:/Games/RobloxStudio/VFX-Library" list
+python scripts/library.py --library "C:/Games/RobloxStudio/VFX-Library" scout Fire Tornadoes --also Swirl Whirl Smoke --goal "rising flame, open crown"
+python scripts/library.py scout Swirl --also Whirl Magic-Energy --goal "quiet orbital wake"
+python scripts/library.py scout Swirl --also Whirl Magic-Energy --goal "quiet orbital wake" --page 2
+python scripts/library.py scout Smoke Sparks --also Magic-Energy --skip 123 456
+python scripts/library.py scout all --per-tag 1
 ```
 
-When available, use the owner's local `VFX-Library/Previews/index.html` or inspect `Previews/png/<id>.png` side by side. The installer distributes IDs only. If the library has moved, use the supplied location or a sibling `VFX-Library` next to the source repository. In a different environment inspect candidates in Studio. A thumbnail is a selection aid. Never import, republish, trace or substitute a preview as source art.
+- `scout` matches category names or full tags exactly, ignoring case. Use `--also` for plausible alternatives, `all` for discovery. Each ID appears once per search, under its first requested match, even with aliases. `--goal` varies the sampling order reproducibly. The agent translates the goal into queries and judges the actual artwork. Results carry no quality score.
+- Inspect the returned PNG paths, the owner's local gallery or a contact sheet (A direct, B alternative). Append `--sheet PATH.png` with a fresh file in a private take directory outside the repository and skill. Sheets require Pillow 9.1+ and a local Previews/png folder. Omit the option if unavailable. Inspect unfamiliar or faint shapes at full size. Treat a missing thumbnail as unknown. Never import, trace, upload or distribute a thumbnail or contact sheet.
+- For more unseen candidates keep the same inputs and increment `--page`. Each page samples up to `--per-tag` IDs per matching tag. When changing queries, restart at page 1 with `--skip` and the actual IDs previously screened for this job. Track IDs across aliases. `find` and `lookup` are for targeted checks. Keep a brief local record of the role, ID, variation, result and next change.
 
-- **Textures** supply static marks. Consider Beams for directional strokes, Ground for footprints, Impact for a brief contact shape, Swirl for rotation, Star-Flares for a focal point and Sparks for direction. Inspect the actual mark. For a beam check stretch, seam, orientation and alpha. For smoke check that the silhouette can clear the pose.
-- **Flipbooks** supply changing shapes. Verify sheet dimensions, cell order, empty cells, playback duration and frame rate in Studio. Do not infer a grid from the category. Test the first and final visible frames. If the grid is uncertain, choose a verified static fallback or a procedural contour.
-- **Meshes** supply volume. Check pivot, scale, local axes, UVs, normals and side view. Shock, Shockwaves, Tornadoes and Whirl are separate searches. Keep geometry visual-only and exclude it from collisions and queries.
-- **Presets** are available only when actual presets are present. Never fabricate library categories, permissions, IDs or missing textures.
+## Audition and combine
 
-Compare a small shortlist at matched scale, color and timing. Reject candidates that fight the main direction, cover the face or repeat another layer's job. Treat identical thumbnails as alternatives. Where the medium is open, try a clean procedural contour for a missing simple shape. If the user requests an original texture, follow that direction.
+Follow [asset ownership](ownership.md). Reuse each existing ID directly. Probe shortlisted IDs with [CheckAsset](assets/CheckAsset.luau) in the intended Studio place, passing a numeric string and family. Reject wrong types. Resolve Decals to the associated Image. Check permissions, actual load and visible output. Keep probes and search out of the runtime. A successful cache fetch does not establish live permissions.
 
-## Use and verify the chosen ID
+- **Flipbooks**. For evolving fire, smoke, wind, energy, hits and wakes, audition a relevant animated sheet in motion whenever one is available. Verify grid, cell order, empty frames, playback and duration. Check first, peak and last visible frames. For a repeating aura check two loops. Choose the layout from the actual sheet. Compare with a moving static alternative at Low. Never display an entire atlas as one particle.
+- **Textures**. Test alpha on dark and bright surfaces, tint, stretch, orientation, seams and how the shape reads at gameplay distance. A static mask can gain motion from a rotating anchor or a changing size sequence.
+- **Meshes**. Check pivot, local axes, normals, UVs, scale and silhouette from the side. Test a verified mesh with an animated surface layer when it solves a different job. Keep geometry visual-only.
 
-Follow [asset ownership and uploads](ownership.md) before any permanent action. For an existing reference, use the actual Roblox ID directly. Pass a string and the family to [CheckAsset](assets/CheckAsset.luau) in Studio, for example `CheckAsset("5926607194", "Meshes")`. It probes the selected resource on a detached instance and never uploads. Use the helper for a shortlist during authoring. Keep the whole catalog and the probe out of client startup.
+Build a baseline and save it. Compare it with a distinct alternative at matched framing, timing and scale. Try a hybrid where the candidates complement each other. A thin mesh can define the silhouette, a flipbook can change its edge and a faint texture can show airflow. Mix across folders, recolor and retime freely when the visual cause is clear. Use [layering and transitions](layers.md). Mute each addition and keep it when its absence loses a specific cue.
 
-Require the correct type, successful load and a visible test in the target experience. Treat `wrong-type` as a rejection and `resolve-linked-image` as a request to resolve the associated Image. A missing metadata result or ambiguous fetch needs manual verification. A successful Studio cache fetch does not establish live permissions.
+## Repeat until the goal holds
 
-Run one pass with the primary gesture alone. Add secondary layers individually. Mute each one at the intended camera distance and on a narrow mobile frame. If its assigned information survives, remove or merge it. If a secondary masks a primary, retime, reposition or simplify it. Low preserves meaning. Medium and High may refine an existing job without inventing new beats. Deliver the selected IDs, their tasks, verification status and any unresolved access issues.
+1. Check the shape, direction, pose clearance, color hierarchy, timing, fades and Low-tier readability against the goal. Compare equivalent frames and actual motion. Keep the best take so far.
+2. If one job fails, preserve the successful layers. Correct a setup issue such as orientation, playback or timing. Replace a poor fit with the next candidate. Add a complementary layer only for a missing cue. Retest the same beat and the combined effect.
+3. If direct choices fail, audition the alternatives. If those fail, fetch the next page or search different categories based on the observed failure. For a bulky tornado that hides the actor, look for an open Whirl silhouette or sparse animated Swirl rather than increasing density. For a static-looking aura, compare a dissolving sheet with a moving arc. Continue while there are plausible untested options. Avoid repeating a rejected setup without a concrete change.
+4. Finish when the required cues pass, including clean exit and the relevant device checks. If the meaningful options are exhausted, try an original procedural solution or authorized original art for the remaining gap. If access, tooling or an unmet constraint prevents verification, preserve the best version and state what is missing. Never label an untested candidate as verified.
+
+Report chosen IDs and jobs, a meaningful alternative tried, the reason for the final combination, observed test coverage and remaining limits. Respect the original interview and publication boundaries throughout.

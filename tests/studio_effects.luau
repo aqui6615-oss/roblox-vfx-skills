@@ -23,6 +23,24 @@ local report = {}
 
 -- INSERT MODULES
 
+-- Detached emitters, using a placeholder URI only for checking property routing.
+local layout = Enum.ParticleFlipbookLayout
+local uri = "rbxasset://textures/particles/sparkles_main.dds"
+FireVortex(CFrame.identity, "Medium", {
+    Flame = uri, Grid = layout.Grid4x4,
+    Smoke = uri, SmokeGrid = layout.Grid2x2,
+    Wind = uri, WindGrid = layout.Grid8x8,
+})
+local flow = workspace.VFX_FireVortex.Flow
+assert(flow.Foot.Foot.FlipbookLayout == layout.Grid4x4)
+assert(flow.Flame1.Flame1.FlipbookLayout == layout.Grid4x4)
+assert(flow.Exhaust.Exhaust.FlipbookLayout == layout.Grid2x2)
+assert(flow.Inflow.Inflow.FlipbookLayout == layout.Grid8x8)
+assert(flow.Inflow.Inflow.FlipbookMode == Enum.ParticleFlipbookMode.OneShot)
+step(2)
+step(1)
+clean()
+
 local function visible(p)
     return p.Transparency < 0.99
 end
@@ -48,6 +66,7 @@ for _, tier in ipairs({"Low", "Medium", "High"}) do
     local cancel = FireVortex(CFrame.new(1, 2, 3), tier)
     local f = workspace.VFX_FireVortex
     local primary = f.Flow.Foot.Foot
+    assert(primary.FlipbookLayout == layout.None)
     assert(not primary.Enabled and primary.Rate == 0)
     step(.1)
     local rising = primary.Rate
@@ -117,7 +136,10 @@ for _, tier in ipairs({"Low", "Medium", "High"}) do
     assert(not wake.Enabled and tip.Transparency == 1 and tip.Parent)
     step(.45)
     assert(not resume() and not tip.Parent)
-    Orbit(rig, tier, Color3.new(1, 0, 1))
+    Orbit(rig, tier, Color3.new(1, 0, 1), uri, layout.Grid4x4)
+    local animated = workspace.VFX_Orbit.Orbit_1.Drift
+    assert(animated.FlipbookLayout == layout.Grid4x4)
+    assert(animated.FlipbookMode == Enum.ParticleFlipbookMode.OneShot)
     rig:Destroy()
     step(.01)
     clean()

@@ -7,7 +7,7 @@ description: "Create Roblox R6 ability VFX for casts, ultimates, tornadoes, part
 
 Read [the production workflow](../_shared/workflow.md) first. Present the design in the user's language, then interview only for missing decisions. Build, capture, compare, correct and retest before presenting the result. Stay with R6, PC and mobile, and visual work only. For a combined request, coordinate the other tracks on the same timeline without repeating the interview.
 
-Read [asset selection and ownership](../_vfx/selection.md) before planning the layers. Use [the ID catalog](../_vfx/catalog.csv) for a specific job. Reuse an existing ID directly. Follow [the upload rules](../_vfx/ownership.md) for new original images only.
+Read [the library search and comparison workflow](../_vfx/selection.md) first. Define a visible goal for each beat. Before building, inventory the current library and run `scout` for every open job, including transitions. Find direct matches and alternatives across flipbooks, textures and meshes. Audition changing forms in motion, try complementary combinations and search again for any failed cue. Use the [catalog](../_vfx/catalog.csv) when live lists are unavailable. Reuse existing IDs directly and follow [the upload rules](../_vfx/ownership.md) for original images.
 
 ## Design first
 
@@ -29,16 +29,20 @@ Build the primary motion first. If it already explains both direction and contac
 | **Cinder Column** | From 0–0.21 s draw air inward around a hot foot. Lift flame bands from 0.16–0.83 s. | Smoke trails the crown from 0.52 s. Cinders climb through amber and scarlet contours. Fade from 1.55–1.87 s, then let the last smoke escape. |
 | **Ion Thread** | 0–0.23 s contract two broken rings into one bright point. Hold 0.08 s. | At 0.31 connect two verified attachments with a thin pale core and forked outer strokes. Reveal the endpoint a beat later. Break into dotted residuals by 0.65. |
 
-For a rising fire tornado, adapt [FireVortex](assets/FireVortex.luau) as a local ModuleScript. Sample a grounded world frame at the cast marker. The hot foot sustains contact while moving nozzles widen with height. Wind feeds the foot, delayed smoke shows exhaust and solid wedges show depth. Mute both contours to check that fire still reads as a column.
+For a rising fire tornado, compare the selected fire, inflow, silhouette and exhaust candidates before adapting [FireVortex](assets/FireVortex.luau) as a local ModuleScript. Sample a grounded world frame at the cast marker. Wind feeds the foot, delayed smoke shows exhaust and solid wedges show depth. Compare the contour with an open rotating mesh if depth is unclear. Mute both contours to check that fire still reads as a column.
 
 ```luau
--- After verifying the 4x4 image in the target place. Omit art for built-in textures.
-local art = {Flame = "rbxassetid://16504098653", Grid = Enum.ParticleFlipbookLayout.Grid4x4}
+-- Supply the verified winners for this take. Leave a static image's layout nil.
+local art = {
+    Flame = flameUri, Grid = flameLayout,
+    Smoke = smokeUri, SmokeGrid = smokeLayout,
+    Wind = windUri, WindGrid = windLayout,
+}
 local cancel = FireVortex(contactFrame, "Medium", art)
 -- On interruption call cancel() once. Normal completion releases itself.
 ```
 
-Use the verified sheet for stylized flame breakup. For static art omit Grid. Optional Smoke and Wind accept static texture URIs. Choose the built-in fallback before casting if the sheet is unavailable or unsuitable for a device. The template runs on elapsed client seconds. For a variable-speed track, synchronize particle simulation and the layer clock together.
+Each image can use its own verified one-shot flipbook layout. Compare changing edges with a tested static substitute for Low. Missing URIs use built-in previews. Treat those as provisional until the library alternatives have been evaluated. The template runs on elapsed client seconds. For a variable-speed track, synchronize particle simulation and the layer clock together.
 
 Use [Burst](assets/Burst.luau) as a local impact accent. Call `local cancel = Burst(contactFrame, "Medium", Color3.fromRGB(121, 213, 255))`. Its plane follows the supplied CFrame's local X and Y axes. Turn that plane toward the viewer or onto the floor as appropriate. `cancel()` fades from the current sample over 0.14 s, even with a paused clock. Author the lead-in and tail around the actual move. Use a registered animation marker or an authorized preview call to start the effect. Avoid binding a permanent key.
 

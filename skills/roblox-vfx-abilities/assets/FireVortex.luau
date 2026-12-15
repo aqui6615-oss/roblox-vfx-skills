@@ -1,5 +1,6 @@
 -- Local ModuleScript. Supply a world-space origin, Y up, at the foot of the column.
--- Optional art keys Flame, Smoke and Wind accept verified URIs. Grid sets the flame flipbook layout.
+-- Supply verified Flame, Smoke and Wind URIs. Set Grid, SmokeGrid and WindGrid
+-- independently for animated sheets. Leave the corresponding grid nil for static art.
 local RunService = game:GetService("RunService")
 local tiers = {
     Low = {lanes = 2, embers = 3, rate = 0.55},
@@ -25,12 +26,16 @@ local function part(parent, name, frame)
     return p
 end
 
-local function source(host, name, texture, colors, life, size, alpha, speed)
+local function source(host, name, texture, colors, life, size, alpha, speed, grid)
     local a = Instance.new("Attachment")
     a.Name, a.Parent = name, host
     local e = Instance.new("ParticleEmitter")
     e.Enabled, e.Rate = false, 0
     e.Name, e.Texture, e.Color = name, texture, colors
+    if grid then
+        e.FlipbookLayout = grid
+        e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+    end
     e.EmissionDirection = Enum.NormalId.Front
     e.SpreadAngle = Vector2.new(12, 12)
     e.Lifetime, e.Speed = NumberRange.new(0.75 * life, life), speed
@@ -69,10 +74,6 @@ return function(origin, tier, art, container)
         ColorSequenceKeypoint.new(1, red),
     })
     local function flameStyle(e)
-        if art.Grid and art.Flame then
-            e.FlipbookLayout = art.Grid
-            e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-        end
         e.LightInfluence = 0
         e.LightEmission = if art.Flame then 0.15 else 0.82
         e.Brightness = if art.Flame then 1.3 else 2.4
@@ -80,7 +81,7 @@ return function(origin, tier, art, container)
     local lanes, embers = {}, {}
     for i = 1, budget.lanes do
         local fire = source(root, "Flame" .. i, art.Flame or "rbxasset://textures/particles/fire_main.dds",
-            flameColors, 0.48, 2.2 + 1.6*i/budget.lanes, 0.07, NumberRange.new(3, 6))
+            flameColors, 0.48, 2.2 + 1.6*i/budget.lanes, 0.07, NumberRange.new(3, 6), art.Flame and art.Grid)
         flameStyle(fire)
         fire.Acceleration = origin.UpVector * 6
         fire.Squash = NumberSequence.new(0.45)
@@ -88,15 +89,17 @@ return function(origin, tier, art, container)
         lanes[i] = fire
     end
     local core = source(root, "Foot", art.Flame or "rbxasset://textures/particles/fire_main.dds",
-        flameColors, 0.46, 2.65, 0.11, NumberRange.new(6, 9))
+        flameColors, 0.46, 2.65, 0.11, NumberRange.new(6, 9), art.Flame and art.Grid)
     flameStyle(core)
     local smoke = source(root, "Exhaust", art.Smoke or "rbxasset://textures/particles/smoke_main.dds",
-        ColorSequence.new(Color3.fromRGB(155, 84, 62), ash), 0.68, 3.6, 0.49, NumberRange.new(2, 4))
+        ColorSequence.new(Color3.fromRGB(155, 84, 62), ash), 0.68, 3.6, 0.49, NumberRange.new(2, 4),
+        art.Smoke and art.SmokeGrid)
     smoke.LightEmission, smoke.Drag = 0, 1.3
     smoke.RotSpeed = NumberRange.new(-60, 30)
     smoke.Size = NumberSequence.new(1.2, 4.2)
     local wind = source(root, "Inflow", art.Wind or "rbxasset://textures/particles/smoke_main.dds",
-        ColorSequence.new(Color3.fromRGB(211, 172, 130), orange), 0.28, 1.4, 0.63, NumberRange.new(8, 11))
+        ColorSequence.new(Color3.fromRGB(211, 172, 130), orange), 0.28, 1.4, 0.63, NumberRange.new(8, 11),
+        art.Wind and art.WindGrid)
     wind.Orientation = Enum.ParticleOrientation.VelocityParallel
     wind.Squash = NumberSequence.new(-1.6)
     for i = 1, budget.embers do

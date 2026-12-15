@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib.util import find_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -55,6 +56,77 @@ class Library(unittest.TestCase):
             library.build(self.root, self.catalog, clean=True)
         self.assertEqual(a.read_bytes(), b"123\n123")
         self.assertFalse(self.catalog.exists())
+
+    def test_live_scout_tracks_changes_without_rebuilding(self):
+        fire = self.write("Textures/Fire", b"1\n2")
+        smoke = self.write("Textures/Smoke", b"1\n3")
+        library.build(self.root, self.catalog, clean=True)
+        fire.write_bytes(b"1\n4\n4")
+        before = {p: p.read_bytes() for p in (fire, smoke, self.catalog)}
+        rows, _, _ = library.live_index(self.root, self.catalog)
+        self.assertEqual(set(rows), {"1", "3", "4"})
+        self.assertIn("Textures/Smoke", rows["1"])
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+
+    def test_direct_alias_wins_and_skip_applies_to_every_family(self):
+        entries = {"1": ["Textures/Smoke", "Textures/Fire"], "2": ["Flipbooks/Fire"],
+                   "3": ["Meshes/Whirl"], "4": ["Textures/Smoke"]}
+        rows, left, missing = library.scout(entries, ["fire", "Mist"], ["Smoke", "Whirl"])
+        self.assertEqual(missing, ["Mist"])
+        self.assertEqual(left, 0)
+        self.assertCountEqual(rows, [("direct", "Textures/Fire", "1"), ("direct", "Flipbooks/Fire", "2"),
+                                     ("alternative", "Meshes/Whirl", "3"), ("alternative", "Textures/Smoke", "4")])
+        retry, _, _ = library.scout(entries, ["Smoke"], ["all"], skip=["rbxassetid://001", "3"])
+        self.assertCountEqual([key for _, _, key in retry], ["2", "4"])
+        self.assertEqual(library.scout(entries, ["Meshes/Whirl"], skip=["3"]), ([], 0, []))
+        with self.assertRaises(ValueError):
+            library.scout(entries, ["Smoke"], page=0)
+
+    def test_every_catalog_id_is_reachable_exactly_once(self):
+        entries = library.read_catalog(library.DEFAULT)
+        found = []
+        for page in range(1, len(entries)+2):
+            args = dict(goal="quiet orbit", page=page, per_tag=4)
+            batch = library.scout(entries, ["Swirl"], ["all"], **args)
+            self.assertEqual(batch, library.scout(entries, ["Swirl"], ["all"], **args))
+            rows, remaining, missing = batch
+            self.assertFalse(missing)
+            found.extend(key for _, _, key in rows)
+            self.assertEqual(len(found) + remaining, len(entries))
+            if not remaining:
+                break
+        self.assertCountEqual(found, list(entries))
+
+    def test_scout_cli_live_and_packaged(self):
+        self.write("Flipbooks/Cloud", b"123")
+        self.write("Meshes/Coil", b"456")
+        cli = [sys.executable, "-B", str(ROOT / "skills/_vfx/scripts/library.py")]
+        live = [*cli, "--library", str(self.root)]
+        output = subprocess.check_output([*live, "scout", "Cloud", "--also", "Coil"], text=True)
+        self.assertIn("direct\tFlipbooks/Cloud\trbxassetid://123", output)
+        self.assertIn("alternative\tMeshes/Coil\trbxassetid://456", output)
+        self.assertIn("no preview", output)
+        self.assertFalse(self.catalog.exists())
+        empty = subprocess.check_output([*live, "scout", "all", "--page", "2"], text=True)
+        self.assertIn("Exhausted", empty)
+        fallback = subprocess.check_output([*cli, "scout", "all", "--per-tag", "1"], text=True)
+        for family in ("Flipbooks", "Meshes", "Textures"):
+            self.assertIn(f"direct\t{family}/", fallback)
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow required for review sheets")
+    def test_local_sheet_handles_missing_previews_and_refuses_overwrite(self):
+        from PIL import Image
+        png = self.root / "png"
+        png.mkdir()
+        Image.new("RGBA", (8, 8), "red").save(png / "1.png")
+        (png / "2.png").write_bytes(b"invalid")
+        rows = [("direct", "Flipbooks/Fog", str(i)) for i in (1, 2, 3)]
+        path = self.root / "sheet.png"
+        library.sheet(rows, self.root, path)
+        with Image.open(path) as board:
+            self.assertEqual(board.getpixel((98, 89)), (255, 0, 0))
+        with self.assertRaises(FileExistsError):
+            library.sheet(rows, self.root, path)
 
     def test_restored_lists_rebuild_original_catalog(self):
         target = self.root / "lists"

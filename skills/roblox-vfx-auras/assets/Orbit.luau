@@ -11,7 +11,7 @@ local function point(phase)
     return Vector3.new(3.35 * math.sin(t), 1.65 + 1.1 * math.sin(2*t), 1.45 + 1.05 * math.cos(t))
 end
 
-return function(character, tier, tint, texture)
+return function(character, tier, tint, texture, grid)
     local hum = character:FindFirstChildOfClass("Humanoid")
     local root = character:FindFirstChild("HumanoidRootPart")
     assert(hum and hum.RigType == Enum.HumanoidRigType.R6 and root, "Expected an R6 character")
@@ -46,6 +46,11 @@ return function(character, tier, tint, texture)
     local wake = Instance.new("ParticleEmitter")
     wake.Name, wake.Enabled, wake.Rate = "Drift", false, 0
     wake.Texture = texture or "rbxasset://textures/particles/sparkles_main.dds"
+    if texture and grid then
+        -- Each drifting particle plays once. The orbit itself loops independently.
+        wake.FlipbookLayout = grid
+        wake.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+    end
     wake.Speed, wake.SpreadAngle = NumberRange.new(0.8, 1.6), Vector2.new(38, 38)
     wake.Lifetime = NumberRange.new(0.24, 0.42)
     wake.LockedToPart, wake.LightEmission = false, 0.35

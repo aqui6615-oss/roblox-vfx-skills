@@ -16,7 +16,8 @@ Four English skills for **Codex** and **Claude Code**. Each presents a design, a
 | Python 3.10+ | Installer, catalog tools and tests (standard library only) |
 | Codex or Claude Code | Using the skills |
 | Roblox Studio with an MCP connection | Optional: building and checking effects in a live place |
-| Pillow 9.1+ and FFmpeg | Optional: the clip comparison tool and media tests |
+| Pillow 9.1+ | Optional local candidate sheets |
+| Pillow 9.1+ and FFmpeg | Optional clip comparison and media tests |
 | Blender or image tools | Optional: creating missing art, with the user's permission |
 
 ## Install or share
@@ -41,7 +42,22 @@ Auras and abilities share a [guide to volume, color and smooth transitions](skil
 
 The initial snapshot contains 646 textures, 315 flipbooks and 56 meshes. A single row can retain more than one category. The library itself (the `VFX-Library/` folder with its `IDs.txt` lists and preview images) is **local and is not distributed with this repository**, because the assets are not owned by this project. The folder is git-ignored so it cannot be committed by accident, and the installer copies only the skills and the ID catalog. See [Set up the local library](#set-up-the-local-library) to recreate the base library. Reference IDs and thumbnails do not grant permission to use an asset in a particular experience.
 
-Run these commands from the repository root to list categories, inspect candidates or refresh the CSV from the current `Kind/Category/IDs.txt` files.
+### Search and compare
+
+Start with a visual goal for each beat. Auras and abilities inspect live lists first when available. They gather direct candidates and alternatives, compare textures, flipbooks and meshes in context, then retry the missing cue with new choices. FireVortex accepts separate flipbook layouts for flame, smoke and wind. Orbit supports animated wake particles. The selection guide covers visual checks and fallback decisions.
+
+Run from the repository root. Replace `VFX-Library` with the actual library path. Omit `--library VFX-Library` to use only the packaged catalog. The optional sheet needs local previews and Pillow. Keep it in a private take directory.
+
+```sh
+python skills/_vfx/scripts/library.py --library VFX-Library list
+python skills/_vfx/scripts/library.py --library VFX-Library scout Fire Tornadoes --also Swirl Whirl Smoke --goal "open crown" --sheet ../crown-01.png
+python skills/_vfx/scripts/library.py --library VFX-Library scout Fire Tornadoes --also Swirl Whirl Smoke --goal "open crown" --page 2
+python skills/_vfx/scripts/library.py scout all --per-tag 1
+```
+
+Category names search across families. `--also` adds alternative categories. `--goal` varies the sample order deterministically. The skill judges suitability through previews and Studio tests. Keep the query fixed to page through distinct IDs, or start a new query with `--skip` followed by reviewed IDs. These reads leave the catalog and source lists untouched.
+
+### Inspect or rebuild the catalog
 
 ```sh
 python skills/_vfx/scripts/library.py list
