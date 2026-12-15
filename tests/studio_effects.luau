@@ -26,6 +26,86 @@ local report = {}
 -- Detached emitters, using a placeholder URI only for checking property routing.
 local layout = Enum.ParticleFlipbookLayout
 local uri = "rbxasset://textures/particles/sparkles_main.dds"
+do
+    local cold = Color3.fromRGB(26, 138, 214)
+    local shadow = Color3.fromRGB(18, 16, 70)
+    local options = {Anime = true, Palette = {Mid = cold, Ash = shadow},
+        Lift = 0, Rise = 0, LoopFPS = 12, Flame = uri, Grid = layout.Grid4x4, Core = uri, Smoke = false}
+    local stop = FireVortex(CFrame.identity, "Low", options)
+    step(0.96)
+    local root = workspace.VFX_FireVortex.Flow
+    local body, ink, core = root.Flame1.Flame1, root.Flame1.Ink, root.Foot.Foot
+    assert(body.Color.Keypoints[2].Value == cold and body.Acceleration == Vector3.zero)
+    assert(body.FlipbookMode == Enum.ParticleFlipbookMode.Loop and body.FlipbookFramerate.Min == 12)
+    assert(core.FlipbookLayout == layout.None)
+    assert(math.abs(body.Parent.CFrame.LookVector.Y) < 0.001 and not root.Exhaust.Exhaust.Enabled)
+    assert(ink.Enabled and ink.Color.Keypoints[1].Value == shadow and ink.LightEmission == 0)
+    assert(ink.ZOffset < 0 and body.LightEmission <= 0.4 and core.ZOffset > 0)
+    assert(core.LightEmission > 0.8 and core.Brightness > 1 and body.LightInfluence == 0)
+    assert(ink.Size.Keypoints[2].Value > body.Size.Keypoints[2].Value)
+    stop()
+    step(0.34)
+    assert(not ink.Enabled and not core.Enabled)
+    step(0.7)
+    clean()
+    assert(not pcall(FireVortex, CFrame.identity, "Low", {Palette = {Deep = "invalid"}}))
+    assert(not pcall(FireVortex, CFrame.identity, "Low", {Lift = 0/0}))
+    clean()
+    table.insert(report, "Cold palette, ink, loop cadence, tangent and cleanup OK")
+end
+
+do
+    local camera, mask, mesh = Instance.new("Camera"), Instance.new("ImageLabel"), Instance.new("MeshPart")
+    camera.FieldOfView, mask.ImageTransparency = 68, 1
+    local pose = camera.CFrame
+    local track = {Speed = 1.25, IsPlaying = true}
+    function track:AdjustSpeed(v) self.Speed = v end
+    local o = {Camera = camera, Track = track, Vignette = mask, Monochrome = true, Ring = mesh,
+        Streak = uri, Flash = uri, Spark = uri, Gather = uri}
+    local early = AnimeImpact(CFrame.identity, "High", o)
+    step(0.2)
+    early()
+    step(0.22)
+    assert(#camera:GetChildren() == 0 and track.Speed == 1.25 and not workspace.VFX_Impact:FindFirstChild("Wave"))
+    step(0.7)
+    clean()
+    AnimeImpact(CFrame.identity, "High", o)
+    step(0.41)
+    local holder = workspace.VFX_Impact
+    assert(holder.Wave.Size.X > 0.2 and holder.Peak.Pulse.Brightness > 0)
+    assert(holder.Peak.Streaks.Squash.Keypoints[1].Value < 0 and holder.Peak.Sparks.Acceleration.Y < 0)
+    assert(not holder.Peak.Flash.Enabled and track.Speed == 0)
+    assert(camera.FieldOfView > 68 and mask.ImageTransparency < 1)
+    assert(camera:FindFirstChildOfClass("ColorCorrectionEffect").Saturation == -1)
+    assert(camera:FindFirstChildOfClass("BloomEffect"))
+    step(0.05)
+    assert(track.Speed == 1.25)
+    step(0.26)
+    assert(camera.FieldOfView == 68 and camera.CFrame == pose and mask.ImageTransparency == 1)
+    assert(#camera:GetChildren() == 0)
+    step(0.5)
+    clean()
+    o.Charge = 0
+    local first = AnimeImpact(CFrame.identity, "High", o)
+    local second = AnimeImpact(CFrame.identity, "High", o)
+    first()
+    assert(#camera:GetChildren() == 2 and track.Speed == 0)
+    second()
+    assert(#camera:GetChildren() == 0 and track.Speed == 1.25 and camera.FieldOfView == 68)
+    step(0.8)
+    clean()
+    o.ReducedFlash, o.ReducedMotion = true, true
+    AnimeImpact(CFrame.identity, "Low", o)
+    assert(not workspace.VFX_Impact.Peak:FindFirstChild("Flash") and #camera:GetChildren() == 0)
+    assert(track.Speed == 1.25 and camera.FieldOfView == 68 and camera.CFrame == pose)
+    step(0.8)
+    clean()
+    camera:Destroy()
+    mask:Destroy()
+    mesh:Destroy()
+    table.insert(report, "Impact, charge cancellation, overlap, camera, track and reduced mode OK")
+end
+
 FireVortex(CFrame.identity, "Medium", {
     Flame = uri, Grid = layout.Grid4x4,
     Smoke = uri, SmokeGrid = layout.Grid2x2,
@@ -136,10 +216,19 @@ for _, tier in ipairs({"Low", "Medium", "High"}) do
     assert(not wake.Enabled and tip.Transparency == 1 and tip.Parent)
     step(.45)
     assert(not resume() and not tip.Parent)
-    Orbit(rig, tier, Color3.new(1, 0, 1), uri, layout.Grid4x4)
+    Orbit(rig, tier, Color3.new(1, 0, 1), uri, layout.Grid4x4, {Anime = true, LoopFPS = 15})
     local animated = workspace.VFX_Orbit.Orbit_1.Drift
     assert(animated.FlipbookLayout == layout.Grid4x4)
-    assert(animated.FlipbookMode == Enum.ParticleFlipbookMode.OneShot)
+    assert(animated.FlipbookMode == Enum.ParticleFlipbookMode.Loop and animated.FlipbookFramerate.Min == 15)
+    assert(animated.Parent.Ink.ZOffset < 0 and animated.ZOffset > 0)
+    local lead = workspace.VFX_Orbit
+    assert(lead.Position.Y - root.Position.Y > 3.5)
+    assert(lead.Orbit_2.Beam.CurveSize0 > 0 and lead.Orbit_2.Beam.CurveSize1 > 0)
+    assert((lead.Orbit_2:FindFirstChild("Outline") ~= nil) == (tier ~= "Low"))
+    step(0.29)
+    local start = lead.Position
+    step(4)
+    assert((lead.Position-start).Magnitude < 0.001 and animated.Enabled)
     rig:Destroy()
     step(.01)
     clean()

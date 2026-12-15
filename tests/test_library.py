@@ -156,6 +156,8 @@ class Library(unittest.TestCase):
                 self.assertIn(Path("vfx/scripts/image_receipt.py"), refs)
                 self.assertIn(Path("vfx/assets/CheckAsset.luau"), refs)
                 self.assertIn(Path("vfx/layers.md"), refs)
+                self.assertIn(Path("vfx/hybrids.md"), refs)
+                self.assertIn(Path("vfx/assets/AnimeImpact.luau"), refs)
                 template = "FireVortex" if name.endswith("abilities") else "Orbit"
                 self.assertIn(Path(f"assets/{template}.luau"), content)
             else:

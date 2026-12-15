@@ -34,6 +34,10 @@ Open the target project in a new session. Try `$roblox-vfx-auras` in Codex or `/
 
 ## Layered effects
 
+Before editing, check depth, value contrast, timing and silhouette. For a full anime activation plan five to eight roles across the sequence. Use the [element recipes](skills/_vfx/hybrids.md) to combine borrowed art with the intended motion. The [activation module](skills/_vfx/assets/AnimeImpact.luau) accepts selected static images and an optional bare ring MeshPart. Camera effects, vignette and animation hold require explicit local inputs. See the [example and reduced modes](skills/_vfx/layers.md).
+
+Use `Anime = true` in FireVortex art or Orbit's optional sixth argument for ink backing, a bright core and a fast size peak. FireVortex accepts a partial Palette, separate Core art, Lift for acceleration and Rise for launch. For a continuous sheet choose LoopFPS 12 or 15. Existing calls keep one-shot playback by default.
+
 Auras and abilities share a [guide to volume, color and smooth transitions](skills/_vfx/layers.md). The [FireVortex example](skills/roblox-vfx-abilities/assets/FireVortex.luau) uses rising flame emitters, inward wind, delayed smoke and solid embers. [Orbit](skills/roblox-vfx-auras/assets/Orbit.luau) supports reversing an aura fade in place. [Burst](skills/roblox-vfx-abilities/assets/Burst.luau) fades on interruption. These local ModuleScripts use built-in resources by default. See the skill instructions to substitute verified images.
 
 ## VFX library

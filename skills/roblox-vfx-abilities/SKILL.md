@@ -11,6 +11,8 @@ Read [the library search and comparison workflow](../_vfx/selection.md) first. D
 
 ## Design first
 
+Before editing, check the four [flatness symptoms and impact layers](../_vfx/layers.md). Plan five to eight distinct roles across a full anime cast. Separate a dark backing, saturated mass and small pale core even on Low. For borrowed shapes, mixed elements or a missing category, use [hybrid recipes](../_vfx/hybrids.md). Name the dominant element and up to two modifiers. Confirm the result at thumbnail size and in grayscale.
+
 Describe the starting silhouette, stored energy, travel direction, contact shape, dominant impact frame, decay and what must survive on Low. Explain what each layer communicates, when it starts and ends and why it belongs to this move. Read [03, 06 and 09](../_shared/references.md) for embers, cold formation and vortex breakup. For mixed shots use [01](../_shared/references.md) to relate a graphic hit to the camera.
 
 Then resolve missing origin, endpoint, charge duration, target scale, animation markers or preview hook. Ask about the actual interval when a video shows several moves. If the charge is user-held, loop only the anticipation. Release from the current intensity and cap residue. Keep a cosmetic endpoint separate from targeting logic.
@@ -34,7 +36,9 @@ For a rising fire tornado, compare the selected fire, inflow, silhouette and exh
 ```luau
 -- Supply the verified winners for this take. Leave a static image's layout nil.
 local art = {
+    Anime = true, Palette = palette, Lift = 6, Rise = 1,
     Flame = flameUri, Grid = flameLayout,
+    Core = coreUri, CoreGrid = coreLayout,
     Smoke = smokeUri, SmokeGrid = smokeLayout,
     Wind = windUri, WindGrid = windLayout,
 }
@@ -42,7 +46,9 @@ local cancel = FireVortex(contactFrame, "Medium", art)
 -- On interruption call cancel() once. Normal completion releases itself.
 ```
 
-Each image can use its own verified one-shot flipbook layout. Compare changing edges with a tested static substitute for Low. Missing URIs use built-in previews. Treat those as provisional until the library alternatives have been evaluated. The template runs on elapsed client seconds. For a variable-speed track, synchronize particle simulation and the layer clock together.
+The template keeps the original fire settings when no style is supplied. Use `Anime = true` for the ink backing and hot core. Supply a partial Color3 palette with Pale, Mid, Deep, Ash, Smoke and Wind. Core inherits the body image and grid unless given its own image. Each animated slot uses OneShot by default. For seamless anime sheets set `LoopFPS` for the body and `CoreLoopFPS` for the core independently to 12 or 15. Compare with static substitutes on Low. Built-in images are preview fallbacks. The template runs on elapsed client seconds. For variable-speed tracks, synchronize particle simulation and the layer clock together.
+
+For a full release, coordinate [AnimeImpact](../_vfx/assets/AnimeImpact.luau) with the body using the [activation example](../_vfx/layers.md). Put the impact on the actual contact beat. Avoid stacking a second flash over the same cue.
 
 Use [Burst](assets/Burst.luau) as a local impact accent. Call `local cancel = Burst(contactFrame, "Medium", Color3.fromRGB(121, 213, 255))`. Its plane follows the supplied CFrame's local X and Y axes. Turn that plane toward the viewer or onto the floor as appropriate. `cancel()` fades from the current sample over 0.14 s, even with a paused clock. Author the lead-in and tail around the actual move. Use a registered animation marker or an authorized preview call to start the effect. Avoid binding a permanent key.
 

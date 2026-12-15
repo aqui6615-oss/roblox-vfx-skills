@@ -41,7 +41,7 @@ Follow [asset ownership](ownership.md). Reuse each existing ID directly. Probe s
 - **Textures**. Test alpha on dark and bright surfaces, tint, stretch, orientation, seams and how the shape reads at gameplay distance. A static mask can gain motion from a rotating anchor or a changing size sequence.
 - **Meshes**. Check pivot, local axes, normals, UVs, scale and silhouette from the side. Test a verified mesh with an animated surface layer when it solves a different job. Keep geometry visual-only.
 
-Build a baseline and save it. Compare it with a distinct alternative at matched framing, timing and scale. Try a hybrid where the candidates complement each other. A thin mesh can define the silhouette, a flipbook can change its edge and a faint texture can show airflow. Mix across folders, recolor and retime freely when the visual cause is clear. Use [layering and transitions](layers.md). Mute each addition and keep it when its absence loses a specific cue.
+Build a baseline and save it. Compare it with a distinct alternative at matched framing, timing and scale. Try a hybrid where the candidates complement each other. A thin mesh can define the silhouette, a flipbook can change its edge and a faint texture can show airflow. Mix across folders, recolor and retime freely when the visual cause is clear. Use [layering and transitions](layers.md). For a blend of elements and one shared value ladder, use [mixing elements](hybrids.md). Mute each addition and keep it when its absence loses a specific cue.
 
 ## Repeat until the goal holds
 

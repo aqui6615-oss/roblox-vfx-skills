@@ -31,7 +31,9 @@ def package(name):
         content[entry] = content[entry].replace(b"../_vfx/", b"vfx/")
         for path, data in files(SOURCE / "_vfx"):
             content[Path("vfx") / path] = data
-        for required in ("catalog.csv", "selection.md", "scripts/library.py", "scripts/image_receipt.py", "assets/CheckAsset.luau"):
+        for required in ("catalog.csv", "selection.md", "layers.md", "hybrids.md", "ownership.md",
+                         "scripts/library.py", "scripts/image_receipt.py", "assets/CheckAsset.luau",
+                         "assets/AnimeImpact.luau"):
             if Path("vfx") / required not in content:
                 raise ValueError(f"Missing VFX resource: {required}")
     return content
