@@ -1,4 +1,4 @@
 interface:
-  display_name: "Roblox R6 Cutscenes"
-  short_description: "Direct R6 camera moves, cuts and handoffs"
-  default_prompt: "Use $roblox-vfx-cutscenes to design a three-shot R6 reveal with a clean camera handoff."
+  display_name: "Roblox R6 · Cinemáticas"
+  short_description: "Dirige cámara y encuadre adaptativo en R6"
+  default_prompt: "Usa $roblox-vfx-cutscenes para crear una cinemática R6 a partir de arte clave."

@@ -2,7 +2,7 @@
 import argparse
 from collections import Counter
 import csv
-import hashlib
+import json
 import io
 from pathlib import Path
 import re
@@ -131,156 +131,103 @@ def build(root, catalog, clean=False):
     return total, len(entries), len(updates)
 
 
-def select(entries, tag):
-    for key, tags in entries.items():
-        if any(t.casefold() == tag.casefold() for t in tags):
-            yield key, tags
+def gallery(entries, previews, out, ids=()):
+    """Give every preview equal space. Keep category metadata off the review boards."""
+    from PIL import Image, ImageDraw, UnidentifiedImageError
+    from tempfile import TemporaryDirectory
 
-
-def scout(entries, targets, also=(), *, goal="", skip=(), page=1, per_tag=3):
-    """Sample each matching category. The goal varies ordering, never scores art."""
-    if page < 1 or per_tag < 1:
-        raise ValueError("Use a positive page and per-tag count")
-    tags = sorted({t for values in entries.values() for t in values}, key=str.casefold)
-    groups, missing = {}, []
-    for kind, names in (("direct", targets), ("alternative", also)):
-        for name in names:
-            term = name.casefold()
-            matches = [t for t in tags if term in ("all", t.casefold(), t.split("/", 1)[-1].casefold())]
-            if not matches:
-                missing.append(name)
-            for tag in matches:
-                groups.setdefault(tag, (kind, []))
-    if not groups:
-        raise ValueError("No matching categories. Run list and try another shape or motion.")
-    # Assign each ID to its earliest requested match BEFORE slicing, including aliases.
-    excluded = {normalize(k) for k in skip}
-    for key, values in entries.items():
-        if key not in excluded:
-            for tag, (_, pool) in groups.items():
-                if tag in values:
-                    pool.append(key)
-                    break
-    start = (page - 1) * per_tag
-    rows, remaining = [], 0
-    for tag, (kind, pool) in groups.items():
-        pool.sort(key=lambda k: hashlib.sha256(f"{goal}/{k}".encode()).digest())
-        rows.extend((kind, tag, k) for k in pool[start:start + per_tag])
-        remaining += max(0, len(pool) - start - per_tag)
-    return rows, remaining, missing
-
-
-def sheet(rows, previews, path):
-    """Lay out local thumbnails for visual review. Leave the source files untouched."""
-    try:
-        from PIL import Image, ImageDraw
-    except ImportError as exc:
-        raise ValueError("Use --sheet with Pillow 9.1+ or omit it to inspect individual previews") from exc
-    if not previews or not (previews / "png").is_dir():
-        raise ValueError("Use --library or --previews with a local Previews/png folder")
-    if path.suffix.lower() != ".png" or len(rows) > 100:
-        raise ValueError("Choose a fresh .png and at most 100 candidates per sheet")
-    cols = min(5, len(rows))
-    w, h = 196, 218
-    board = Image.new("RGB", (cols*w, ((len(rows)+cols-1)//cols)*h), "#171923")
-    draw = ImageDraw.Draw(board)
-    for i, (kind, tag, key) in enumerate(rows):
-        x, y = (i % cols)*w, (i // cols)*h
-        draw.rectangle((x+4, y+4, x+w-4, y+174), fill="#363845")
-        try:
-            with Image.open(previews / "png" / (key + ".png")) as raw:
-                im = raw.convert("RGBA")
-                im.thumbnail((w-10, 168), Image.Resampling.LANCZOS)
-                board.paste(im, (x+(w-im.width)//2, y+5+(168-im.height)//2), im)
-        except (OSError, ValueError):
-            draw.text((x+12, y+80), "No readable preview", fill="white")
-        color = "#86eaca" if kind == "direct" else "#ffca81"
-        label = tag.encode("ascii", "replace").decode()[:27]
-        draw.text((x+6, y+179), ("A " if kind == "direct" else "B ") + label, fill=color)
-        draw.text((x+6, y+195), key, fill="white")
-    with path.open("xb") as out:
-        board.save(out, format="PNG")
+    folder = previews / "png"
+    if not folder.is_dir():
+        raise ValueError("Missing Previews/png. Obtain actual previews before selection.")
+    if out.exists():
+        raise FileExistsError(out)
+    wanted = {normalize(i) for i in ids} if ids else set(entries)
+    if not wanted or not wanted.issubset(entries):
+        raise ValueError("Choose existing preview IDs")
+    cols, rows, cell, gutter = 6, 6, 200, 25
+    page_size = cols * rows
+    manifest = []
+    out.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=out.parent) as temp:
+        path = Path(temp) / "review"
+        path.mkdir()
+        for i, key in enumerate(sorted(wanted, key=int)):
+            pos = i % page_size
+            x, y = (pos % cols)*cell, (pos // cols)*(cell+gutter)
+            if pos == 0:
+                name = f"board-{i//page_size+1:03}.png"
+                board = Image.new("RGB", (cols*cell, rows*(cell+gutter)), "#13131a")
+                draw = ImageDraw.Draw(board)
+            for a in range(0, cell, 20):
+                for b in range(0, cell, 20):
+                    fill = "#494950" if (a+b)%40 == 0 else "#797980"
+                    draw.rectangle((x+a, y+b, x+a+19, y+b+19), fill=fill)
+            record = {"id": key, "board": name, "tile": pos+1, "readable": False}
+            try:
+                with Image.open(folder / (key + ".png")) as raw:
+                    art = raw.convert("RGBA")
+                    record["size"] = list(raw.size)
+                art.thumbnail((cell-4, cell-4), Image.Resampling.LANCZOS)
+                board.paste(art, (x+(cell-art.width)//2, y+(cell-art.height)//2), art)
+                record["readable"] = True
+            except (UnidentifiedImageError, OSError, ValueError):
+                draw.text((x+8, y+cell//2), "NO PREVIEW", fill="white")
+            draw.text((x+8, y+cell+5), key, fill="white")
+            manifest.append(record)
+            if pos == page_size-1 or i+1 == len(wanted):
+                board.save(path/name, "PNG")
+        if not any(row["readable"] for row in manifest):
+            raise ValueError("No readable previews. Do not select by ID.")
+        (path/"review.json").write_text(json.dumps(manifest, indent=2)+"\n", encoding="utf-8")
+        if out.exists():
+            raise FileExistsError(out)
+        path.rename(out)
+    return manifest
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--catalog", type=Path, default=DEFAULT)
-    p.add_argument("--library", type=Path, help="Read live Kind/Category/IDs.txt and Previews without writing")
-    p.add_argument("--previews", type=Path, help="Local Previews folder containing png/<id>.png")
-    cmds = p.add_subparsers(dest="command", required=True)
-    make = cmds.add_parser("build", help="Update the catalog from Kind/Category/IDs.txt")
-    make.add_argument("root", type=Path)
-    make.add_argument("--clean", action="store_true", help="Also remove duplicate lines from the source")
-    cmds.add_parser("list", help="Count searchable candidates per category, including aliases")
-    search = cmds.add_parser("find", help="Search a specific category, including secondary tags")
-    search.add_argument("tag", help="e.g. Textures/Impact")
-    search.add_argument("--limit", type=int, default=6)
-    search.add_argument("--offset", type=int, default=0)
-    batch = cmds.add_parser("scout", help="Compare direct and alternative categories across asset families")
-    batch.add_argument("targets", nargs="+", help="Category names such as Fire, full tags or all")
-    batch.add_argument("--also", nargs="+", default=[], help="Alternative category names or tags")
-    batch.add_argument("--goal", default="", help="Stable sampling seed for this visual goal")
-    batch.add_argument("--skip", nargs="+", default=[], help="Previously reviewed IDs for this job")
-    batch.add_argument("--page", type=int, default=1)
-    batch.add_argument("--per-tag", type=int, default=3)
-    batch.add_argument("--sheet", type=Path, help="New local PNG comparison sheet (requires Pillow)")
-    by_id = cmds.add_parser("lookup")
-    by_id.add_argument("id")
+    p.add_argument("--library", type=Path, help="Inspect live ID lists and previews without writing")
+    p.add_argument("--previews", type=Path, help="Local Previews directory containing png/<id>.png")
+    commands = p.add_subparsers(dest="command", required=True)
+    build_cmd = commands.add_parser("build", help="Maintain catalog metadata, separately from review")
+    build_cmd.add_argument("root", type=Path)
+    build_cmd.add_argument("--clean", action="store_true", help="Also remove duplicate source lines")
+    commands.add_parser("list", help="Inventory totals only")
+    show = commands.add_parser("gallery", help="Unranked contact sheets, without category filters")
+    show.add_argument("--out", type=Path, required=True)
+    show.add_argument("--ids", nargs="+", help="IDs shortlisted visually from a previous board")
+    commands.add_parser("lookup", help="Confirm technical tags after visual review").add_argument("id")
     a = p.parse_args()
     try:
-        if a.library and a.command == "build":
-            p.error("--library is read-only. Use build ROOT separately.")
         if a.command == "build":
+            if a.library:
+                p.error("--library is read only")
             total, unique, changed = build(a.root, a.catalog, a.clean)
-            action = "removed" if a.clean else "found, source unchanged"
-            print(f"{total} entries, {unique} unique, {total-unique} duplicates in {changed} files ({action})")
+            print(f"{total} entries, {unique} unique, {total-unique} duplicates in {changed} files")
             return
-        if a.library:
-            entries, _, _ = live_index(a.library, a.catalog)
-            a.previews = a.previews or a.library / "Previews"
-        else:
-            entries = read_catalog(a.catalog)
+        entries = live_index(a.library, a.catalog)[0] if a.library else read_catalog(a.catalog)
+        previews = a.previews or (a.library / "Previews" if a.library else None)
         if a.command == "list":
             print(f"{len(entries)} unique IDs")
-            counts = Counter(tag for tags in entries.values() for tag in tags)
-            for tag, n in sorted(counts.items()):
-                print(f"{tag}\t{n}")
-            return
-        if a.command == "scout":
-            rows, left, missing = scout(entries, a.targets, a.also, goal=a.goal, skip=a.skip,
-                                        page=a.page, per_tag=a.per_tag)
-            if missing:
-                print("Unmatched categories: " + ", ".join(missing))
-            print(f"Page {a.page}: {len(rows)} candidates, {left} remaining for this search")
-            if not rows:
-                print("Exhausted. Change categories or reassess the role.")
-                return
-            for kind, tag, key in rows:
-                info = f"{kind}\t{tag}\trbxassetid://{key}\t{' | '.join(entries[key])}"
-                if a.previews:
-                    thumb = a.previews / "png" / (key + ".png")
-                    info += "\t" + (str(thumb.resolve()) if thumb.is_file() else "no preview")
-                print(info)
-            if a.sheet:
-                sheet(rows, a.previews, a.sheet)
-            return
-        if a.command == "lookup":
-            key = normalize(a.id)
-            hits = [(key, entries[key])] if key in entries else []
+            print(dict(Counter(tags[0].split('/')[0] for tags in entries.values())))
+            if previews:
+                count = sum((previews/'png'/(key+'.png')).is_file() for key in entries)
+                print(f"{count} preview files, {len(entries)-count} missing")
+        elif a.command == "gallery":
+            if not previews:
+                p.error("Use --library or --previews. CSV metadata cannot replace thumbnails.")
+            data = gallery(entries, previews, a.out, a.ids)
+            print(f"{sum(row['readable'] for row in data)} of {len(data)} previews readable")
+            print(a.out / "review.json")
         else:
-            if a.limit < 1 or a.offset < 0:
-                p.error("Use a positive limit and nonnegative offset")
-            hits = list(select(entries, a.tag))[a.offset:a.offset+a.limit]
-        if not hits:
-            p.error("No candidates. Check the category, offset or ID.")
-        for key, tags in hits:
-            result = f"rbxassetid://{key}\t{' | '.join(tags)}"
-            if a.previews:
-                thumb = a.previews / "png" / (key + ".png")
-                result += "\t" + (str(thumb.resolve()) if thumb.is_file() else "no preview")
-            print(result)
-    except (OSError, ValueError, csv.Error) as exc:
-        p.error(str(exc))
+            key = normalize(a.id)
+            if key not in entries:
+                p.error("Unknown ID")
+            print(f"rbxassetid://{key}\t{' | '.join(entries[key])}")
+    except (OSError, ImportError, ValueError, csv.Error) as err:
+        p.error(str(err))
 
 
 if __name__ == "__main__":

@@ -85,6 +85,15 @@ class Media(unittest.TestCase):
             self.assertEqual(set(end["delta_pp"].values()), {0})
             with Image.open(d / "pass/comparison.png") as sheet:
                 sheet.verify()
+            mixed = list(args)
+            mixed[2] = "0.png"
+            mixed[-1] = "mixed"
+            subprocess.run(mixed, cwd=d, capture_output=True, check=True)
+            beat = json.loads((d / "mixed/metrics.json").read_text(encoding="utf-8"))["beats"][0]
+            self.assertIsNone(beat["reference"]["change"])
+            self.assertIsNone(beat["offset_ms"])
+            self.assertEqual(beat["take"]["change"], 100)
+            self.assertEqual(beat["delta_pp"]["luma"], 100)
             self.assertNotEqual(subprocess.run(args, cwd=d, capture_output=True).returncode, 0)
             args[args.index("hit=0,0.1")] = "bad=5,0"
             args[-1] = "invalid"

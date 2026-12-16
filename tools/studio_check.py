@@ -1,4 +1,5 @@
-"""Print the detached Luau integration check for Studio's Command Bar or execute_luau."""
+"""Emit the isolated numerical and lifecycle checks for a Studio Luau session."""
+import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -6,14 +7,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def generate():
     modules = []
-    impact = ROOT / "skills/_vfx/assets/AnimeImpact.luau"
-    modules.append(f"local AnimeImpact = (function()\n{impact.read_text(encoding='utf-8')}\nend)()")
-    for skill, name in (("abilities", "FireVortex"), ("abilities", "Burst"), ("auras", "Orbit")):
-        path = ROOT / "skills" / f"roblox-vfx-{skill}" / "assets" / f"{name}.luau"
-        modules.append(f"local {name} = (function()\n{path.read_text(encoding='utf-8')}\nend)()")
-    harness = (ROOT / "tests/studio_effects.luau").read_text(encoding="utf-8")
-    return harness.replace("-- INSERT MODULES", "\n".join(modules))
+    folder = ROOT / "skills/_shared"
+    for path in [*sorted((folder / "runtime").glob("*.luau")), folder/"assets"/"EditableProject.luau"]:
+        modules.append(f"local {path.stem} = (function()\n{path.read_text(encoding='utf-8')}\nend)()")
+    harness = (ROOT / "tests/runtime.luau").read_text(encoding="utf-8")
+    return "\n".join([*modules, harness])
 
 
 if __name__ == "__main__":
-    print(generate())
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--lune", action="store_true", help="Use stand-ins for local Luau data tests")
+    args = cli.parse_args()
+    if args.lune:
+        print((ROOT / "tests/lune.luau").read_text(encoding="utf-8"))
+        print("local function run()")
+        print(generate())
+        print("end\nfor _, result in run() do print(result) end")
+    else:
+        print(generate())

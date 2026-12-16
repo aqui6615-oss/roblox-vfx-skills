@@ -6,9 +6,8 @@ local function child(parent, class, name)
     return item
 end
 
-return function(name, rig, sequence, shots, events, effects, fps)
-    fps = fps or 60
-    assert(fps > 0 and fps % 1 == 0 and name ~= "", "Expected a name and positive integer FPS")
+return function(name, rig, sequence, cameraKeys, events, effects, fps)
+    assert(type(fps) == "number" and fps > 0 and fps % 1 == 0 and name ~= "", "Expected a name and positive integer FPS")
     local hum = rig:FindFirstChildOfClass("Humanoid")
     assert(hum and hum.RigType == Enum.HumanoidRigType.R6, "An R6 rig is required")
     local project = child(nil, "Folder", name)
@@ -38,7 +37,7 @@ return function(name, rig, sequence, shots, events, effects, fps)
         end
     end
     local camera = child(project, "Folder", "Camera")
-    for i, shot in ipairs(shots or {}) do
+    for i, shot in ipairs(cameraKeys or {}) do
         local node = child(camera, "Folder", string.format("Shot%03d", i))
         timing(node, shot.time)
         node:SetAttribute("Eye", shot.eye)

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Roblox R6 Animations"
-  short_description: "Author R6 poses, holds and animation markers"
-  default_prompt: "Use $roblox-vfx-animations to design an R6 dash with anticipation and a planted stop."
+  display_name: "Roblox R6 · Animaciones"
+  short_description: "Anima poses, apoyos y transiciones en R6"
+  default_prompt: "Usa $roblox-vfx-animations para crear una animación R6 con contactos verificables."

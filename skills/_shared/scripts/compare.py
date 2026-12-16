@@ -1,4 +1,4 @@
-"""Compare matching beats in two local videos. Requires Python 3.10+, Pillow 9.1+ and FFmpeg."""
+"""Compare key art, stills or video at matched instants. FFmpeg is only needed for video."""
 import argparse
 import io
 import json
@@ -30,7 +30,7 @@ def cue(value):
     raise argparse.ArgumentTypeError("Use name=refSeconds,takeSeconds")
 
 
-def frame(ffmpeg, path, t, crop):
+def video_frame(ffmpeg, path, t):
     output = subprocess.run(
         [ffmpeg, "-nostdin", "-v", "error", "-ss", f"{t:.6f}", "-i", str(path.resolve()),
          "-map", "0:v:0", "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"],
@@ -38,7 +38,17 @@ def frame(ffmpeg, path, t, crop):
     if output.returncode or not output.stdout:
         detail = output.stderr.decode(errors="replace")[:350]
         raise ValueError(f"No frame in {path.name} at {t:.3f} s. Check duration and codec. {detail}")
-    with Image.open(io.BytesIO(output.stdout)) as src:
+    return Image.open(io.BytesIO(output.stdout))
+
+
+def still(path):
+    return path.suffix.lower() in {".png", ".jpeg", ".jpg", ".webp", ".bmp"}
+
+
+def frame(ffmpeg, path, t, crop):
+    with (Image.open(path) if still(path) else video_frame(ffmpeg, path, t)) as src:
+        if getattr(src, "is_animated", False):
+            raise ValueError("Use still key art or decode the animation as a video")
         x, y, w, h = crop
         bounds = (round(x*src.width), round(y*src.height),
                   round((x+w)*src.width), round((y+h)*src.height))
@@ -63,7 +73,7 @@ def measure(im, prev=None):
             raise ValueError("Frame dimensions changed during sampling")
         diff = ImageChops.difference(y, prev.convert("L", (.2126, .7152, .0722, 0)))
         motion = ImageStat.Stat(diff).mean[0] / 2.55
-    metrics = dict(dark=sum(y.histogram()[:52])*100/n,
+    metrics = dict(luma=ImageStat.Stat(y).mean[0]/2.55, dark=sum(y.histogram()[:52])*100/n,
                    white=sum(floor.histogram()[245:])*100/n,
                    saturation=saturation, change=motion)
     return {k: round(v, 3) if v is not None else None for k, v in metrics.items()}
@@ -78,18 +88,19 @@ def compare(args, exe):
     draw = ImageDraw.Draw(sheet)
     for row, (label, t1, t2) in enumerate(args.beat):
         y = 472 * row
-        item = {"beat": label, "offset_ms": round((t2-t1)*1000, 3)}
+        item = {"beat": label, "offset_ms": None if any(map(still, files)) else round((t2-t1)*1000, 3)}
         name = label.encode("latin1", "replace").decode("latin1")[:48]
         draw.text((16, y+10), f"{row+1:02}  {name}", fill="#81e7d6")
         for j, (key, t) in enumerate([("reference", t1), ("take", t2)]):
             im = frame(exe, files[j], t, crops[j])
             prev = None
-            if t >= args.interval:
+            if not still(files[j]) and t >= args.interval:
                 prev = frame(exe, files[j], t-args.interval, crops[j])
             m = measure(im, prev)
-            item[key] = {"t_s": t, **m}
+            item[key] = {"t_s": None if still(files[j]) else t, **m}
             x = 512*j + 16
-            draw.text((x, y+33), f"{key.upper()}   {t:.3f} s", fill="white")
+            stamp = "still" if still(files[j]) else f"{t:.3f} s"
+            draw.text((x, y+33), f"{key.upper()}   {stamp}", fill="white")
             sheet.paste(im, (x+(480-im.width)//2, y+54+(360-im.height)//2))
             stats = "   ".join(k+" "+(f"{v:.1f}%" if v is not None else "--")
                                for k, v in m.items())
@@ -108,7 +119,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference", type=Path)
     p.add_argument("take", type=Path)
-    p.add_argument("--beat", action="append", required=True, type=cue, metavar="name=ref,take")
+    p.add_argument("--beat", action="append", type=cue, metavar="name=ref,take")
     p.add_argument("--ref-crop", type=rect, default="0,0,1,1")
     p.add_argument("--take-crop", type=rect, default="0,0,1,1")
     p.add_argument("--interval", type=float, default=0.08, help="Seconds back for motion sampling")
@@ -118,10 +129,14 @@ def main():
     ff = shutil.which(a.ffmpeg)
     if not ff and a.ffmpeg == "ffmpeg":
         ff = shutil.which(str(Path.home()/".watch-skill"/"bin"/"ffmpeg.exe"))
-    if not ff:
+    if still(a.reference) and still(a.take):
+        a.beat = a.beat or [("comparison", 0, 0)]
+    elif not ff:
         p.error("Specify the executable path with --ffmpeg")
+    if not a.beat:
+        p.error("Specify --beat name=refSeconds,takeSeconds for video")
     if not all(path.is_file() for path in (a.reference, a.take)):
-        p.error("Two local video files are required")
+        p.error("Two local media files are required")
     if not 0 < a.interval < math.inf or len(a.beat) > 24:
         p.error("Use a positive interval and up to 24 beats per sheet")
     if any((a.out / name).exists() for name in ("comparison.png", "metrics.json")):

@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import json
 import unittest
 from importlib.util import find_spec
 
@@ -43,8 +44,8 @@ class Library(unittest.TestCase):
         self.assertEqual(library.build(self.root, self.catalog, clean=True), (5, 5, 0))
         self.assertEqual(self.catalog.read_bytes(), before)
         rows = library.read_catalog(self.catalog)
-        self.assertEqual([k for k, _ in library.select(rows, "meshes/whirl")], ["101", "303"])
-        self.assertEqual(list(library.select(rows, "Meshes/Unknown")), [])
+        self.assertEqual(rows["101"], ["Meshes/Shock", "Meshes/Whirl"])
+        self.assertEqual(rows["303"], ["Meshes/Whirl"])
         b.parent.rename(self.root / "Meshes/Spiral")
         library.build(self.root, self.catalog)
         self.assertEqual(library.read_catalog(self.catalog)["101"], ["Meshes/Shock"])
@@ -57,7 +58,7 @@ class Library(unittest.TestCase):
         self.assertEqual(a.read_bytes(), b"123\n123")
         self.assertFalse(self.catalog.exists())
 
-    def test_live_scout_tracks_changes_without_rebuilding(self):
+    def test_live_inventory_tracks_changes_without_rebuilding(self):
         fire = self.write("Textures/Fire", b"1\n2")
         smoke = self.write("Textures/Smoke", b"1\n3")
         library.build(self.root, self.catalog, clean=True)
@@ -68,65 +69,44 @@ class Library(unittest.TestCase):
         self.assertIn("Textures/Smoke", rows["1"])
         self.assertEqual(before, {p: p.read_bytes() for p in before})
 
-    def test_direct_alias_wins_and_skip_applies_to_every_family(self):
-        entries = {"1": ["Textures/Smoke", "Textures/Fire"], "2": ["Flipbooks/Fire"],
-                   "3": ["Meshes/Whirl"], "4": ["Textures/Smoke"]}
-        rows, left, missing = library.scout(entries, ["fire", "Mist"], ["Smoke", "Whirl"])
-        self.assertEqual(missing, ["Mist"])
-        self.assertEqual(left, 0)
-        self.assertCountEqual(rows, [("direct", "Textures/Fire", "1"), ("direct", "Flipbooks/Fire", "2"),
-                                     ("alternative", "Meshes/Whirl", "3"), ("alternative", "Textures/Smoke", "4")])
-        retry, _, _ = library.scout(entries, ["Smoke"], ["all"], skip=["rbxassetid://001", "3"])
-        self.assertCountEqual([key for _, _, key in retry], ["2", "4"])
-        self.assertEqual(library.scout(entries, ["Meshes/Whirl"], skip=["3"]), ([], 0, []))
-        with self.assertRaises(ValueError):
-            library.scout(entries, ["Smoke"], page=0)
-
-    def test_every_catalog_id_is_reachable_exactly_once(self):
-        entries = library.read_catalog(library.DEFAULT)
-        found = []
-        for page in range(1, len(entries)+2):
-            args = dict(goal="quiet orbit", page=page, per_tag=4)
-            batch = library.scout(entries, ["Swirl"], ["all"], **args)
-            self.assertEqual(batch, library.scout(entries, ["Swirl"], ["all"], **args))
-            rows, remaining, missing = batch
-            self.assertFalse(missing)
-            found.extend(key for _, _, key in rows)
-            self.assertEqual(len(found) + remaining, len(entries))
-            if not remaining:
-                break
-        self.assertCountEqual(found, list(entries))
-
-    def test_scout_cli_live_and_packaged(self):
-        self.write("Flipbooks/Cloud", b"123")
-        self.write("Meshes/Coil", b"456")
-        cli = [sys.executable, "-B", str(ROOT / "skills/_vfx/scripts/library.py")]
-        live = [*cli, "--library", str(self.root)]
-        output = subprocess.check_output([*live, "scout", "Cloud", "--also", "Coil"], text=True)
-        self.assertIn("direct\tFlipbooks/Cloud\trbxassetid://123", output)
-        self.assertIn("alternative\tMeshes/Coil\trbxassetid://456", output)
-        self.assertIn("no preview", output)
+    def test_cli_lists_and_lookup(self):
+        self.write("Images/A", b"123")
+        self.write("Meshes/B", b"456")
+        cli = [sys.executable, "-B", str(ROOT / "skills/_vfx/scripts/library.py"), "--library", str(self.root)]
+        self.assertIn("2 unique IDs", subprocess.check_output([*cli, "list"], text=True))
+        self.assertIn("Images/A", subprocess.check_output([*cli, "lookup", "123"], text=True))
+        out = self.root / "review"
+        self.assertNotEqual(subprocess.run([*cli, "gallery", "--out", str(out)], capture_output=True).returncode, 0)
+        self.assertFalse(out.exists())
         self.assertFalse(self.catalog.exists())
-        empty = subprocess.check_output([*live, "scout", "all", "--page", "2"], text=True)
-        self.assertIn("Exhausted", empty)
-        fallback = subprocess.check_output([*cli, "scout", "all", "--per-tag", "1"], text=True)
-        for family in ("Flipbooks", "Meshes", "Textures"):
-            self.assertIn(f"direct\t{family}/", fallback)
 
-    @unittest.skipUnless(find_spec("PIL"), "Pillow required for review sheets")
-    def test_local_sheet_handles_missing_previews_and_refuses_overwrite(self):
+    @unittest.skipUnless(find_spec("PIL"), "Pillow required")
+    def test_gallery_coverage_and_order_independent_of_metadata(self):
         from PIL import Image
         png = self.root / "png"
         png.mkdir()
-        Image.new("RGBA", (8, 8), "red").save(png / "1.png")
-        (png / "2.png").write_bytes(b"invalid")
-        rows = [("direct", "Flipbooks/Fog", str(i)) for i in (1, 2, 3)]
-        path = self.root / "sheet.png"
-        library.sheet(rows, self.root, path)
-        with Image.open(path) as board:
-            self.assertEqual(board.getpixel((98, 89)), (255, 0, 0))
+        entries = {str(n): ["Z/last" if n%2 else "A/first"] for n in range(1, 42)}
+        for i in range(1, 40):
+            Image.new("RGBA", (4, 4), (255, 0, 0, 255)).save(png/f"{i}.png")
+        (png/"40.png").write_bytes(b"bad")
+        out = self.root/"sheets"
+        items = library.gallery(entries, self.root, out)
+        self.assertEqual(items, json.loads((out/"review.json").read_text()))
+        self.assertEqual([int(i["id"]) for i in items], list(range(1,42)))
+        self.assertEqual(sum(i["readable"] for i in items), 39)
+        self.assertEqual(len(set(i["board"] for i in items)), 2)
+        self.assertEqual(items[36]["tile"], 1)
+        with Image.open(out/items[0]["board"]) as im:
+            self.assertEqual(im.getpixel((100, 100)), (255, 0, 0))
+        other = {k: ["different"] for k in reversed(entries)}
+        self.assertEqual(items, library.gallery(other, self.root, self.root/"second"))
         with self.assertRaises(FileExistsError):
-            library.sheet(rows, self.root, path)
+            library.gallery(entries, self.root, out)
+        choices = library.gallery(entries, self.root, self.root/"picked", ["9","01","9"])
+        self.assertEqual([c["id"] for c in choices], ["1","9"])
+        with self.assertRaises(ValueError):
+            library.gallery(entries, self.root, self.root/"none", ["40","41"])
+        self.assertFalse((self.root/"none").exists())
 
     def test_restored_lists_rebuild_original_catalog(self):
         target = self.root / "lists"
@@ -155,14 +135,14 @@ class Library(unittest.TestCase):
                 self.assertEqual(content[Path("vfx/catalog.csv")], library.DEFAULT.read_bytes())
                 self.assertIn(Path("vfx/scripts/image_receipt.py"), refs)
                 self.assertIn(Path("vfx/assets/CheckAsset.luau"), refs)
-                self.assertIn(Path("vfx/layers.md"), refs)
-                self.assertIn(Path("vfx/hybrids.md"), refs)
-                self.assertIn(Path("vfx/assets/AnimeImpact.luau"), refs)
-                template = "FireVortex" if name.endswith("abilities") else "Orbit"
-                self.assertIn(Path(f"assets/{template}.luau"), content)
+                self.assertIn(Path("vfx/selection.md"), refs)
+                self.assertEqual({f.name for f in refs if f.suffix == ".luau"}, {"CheckAsset.luau"})
             else:
                 self.assertFalse(refs)
                 self.assertNotIn(Path("shared/catalog.csv"), content)
+            self.assertEqual({p.stem for p in content if p.suffix == ".luau" and p not in refs},
+                             {"Scope", "Clock", "Curves", "Pool", "LOD", "Rig", "Framing",
+                              "EclipseInspect", "EditableProject"})
 
     def test_receipt_is_scoped_to_creator_and_bytes(self):
         image = self.root / "new-art.png"
